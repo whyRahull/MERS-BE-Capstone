@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MERS — Police Operations Dashboard</title>
+  <meta name="description" content="MERS Police Operations Center — Live SOS alerts, incident management, CCTV monitoring">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* Page-specific overrides */
+    .alert-pulse { animation: alertPulse 1.5s ease-in-out infinite; }
+    @keyframes alertPulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(255,79,123,0.5); }
+      50% { box-shadow: 0 0 0 12px rgba(255,79,123,0); }
+    }
+    .stream-frame { width:100%; height:360px; background:#000; border-radius:12px; border:1px solid rgba(255,255,255,0.08); object-fit:cover; }
+    .evidence-thumb { width:80px; height:60px; object-fit:cover; border-radius:8px; border:1px solid rgba(255,255,255,0.1); cursor:pointer; }
+    .timeline-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; margin-top:4px; }
+    .timeline-line { width:2px; background:rgba(255,255,255,0.08); flex:1; min-height:20px; margin:4px auto; }
+    #map { height:420px; border-radius:12px; overflow:hidden; }
+    .camera-card { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07); border-radius:12px; padding:1rem; display:flex; align-items:center; gap:1rem; }
+    .camera-status-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    .camera-status-dot.live { background:#00d4aa; box-shadow:0 0 8px #00d4aa; animation:statusBlink 2s infinite; }
+    .camera-status-dot.offline { background:#555; }
+    @keyframes statusBlink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .dispatch-card { background:rgba(108,61,232,0.05); border:1px solid rgba(108,61,232,0.2); border-radius:12px; padding:1.25rem; }
+    .stat-change { font-size:0.7rem; font-weight:600; margin-top:4px; }
+    .stat-change.up { color:#00d4aa; }
+    .stat-change.alert { color:#ff4f7b; }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7l-9-5z" fill="url(#lg1)" opacity="0.3"/>
+          <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7l-9-5z" stroke="url(#lg1)" stroke-width="1.5" fill="none"/>
+          <path d="M9 12l2 2 4-4" stroke="#00d4aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs><linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#00d4aa"/></linearGradient></defs>
+        </svg>
+      </div>
+      <div>
+        <div class="sidebar-logo-name">MERS</div>
+        <div class="sidebar-logo-sub">Police Operations</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a class="nav-item active" data-section="dashboard" onclick="showSection('dashboard',this)">
+        <span class="nav-icon">📊</span><span class="nav-label">Dashboard</span>
+      </a>
+      <a class="nav-item" data-section="alerts" onclick="showSection('alerts',this)">
+        <span class="nav-icon">🚨</span><span class="nav-label">Live Alerts</span>
+        <span class="nav-badge" id="alertBadge">0</span>
+      </a>
+      <a class="nav-item" data-section="cctv" onclick="showSection('cctv',this)">
+        <span class="nav-icon">📷</span><span class="nav-label">CCTV Monitor</span>
+      </a>
+      <a class="nav-item" data-section="reports" onclick="showSection('reports',this)">
+        <span class="nav-icon">📋</span><span class="nav-label">Incident Reports</span>
+        <span class="nav-badge" id="reportBadge" style="display:none">0</span>
+      </a>
+      <a class="nav-item" data-section="heatmap" onclick="showSection('heatmap',this)">
+        <span class="nav-icon">🗺️</span><span class="nav-label">Heatmap</span>
+      </a>
+      <a class="nav-item" data-section="dispatch" onclick="showSection('dispatch',this)">
+        <span class="nav-icon">🚔</span><span class="nav-label">Dispatch</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-card" id="userCard">
+        <div class="user-avatar">🚔</div>
+        <div class="user-info">
+          <div class="user-name" id="userName">Officer</div>
+          <div class="user-role">Police Authority</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">⏻ Logout</button>
+    </div>
+  </aside>
+
+  <!-- Mobile topbar -->
+  <div class="topbar">
+    <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    <div class="topbar-title">MERS Police</div>
+    <div class="topbar-actions">
+      <div id="liveIndicator" class="live-badge" style="display:none">● LIVE</div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <main class="main-content" id="mainContent">
+
+    <!-- === DASHBOARD === -->
+    <section class="section active" id="section-dashboard">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Operations Dashboard</h1>
+          <p class="section-sub">Real-time overview · <span id="lastUpdated">Updating...</span></p>
+        </div>
+        <button class="btn btn-primary" onclick="refreshDashboard()">↻ Refresh</button>
+      </div>
+
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(255,79,123,0.15);color:#ff4f7b">🚨</div>
+          <div class="stat-body">
+            <div class="stat-label">Pending SOS Alerts</div>
+            <div class="stat-value" id="statPendingAlerts">—</div>
+            <div class="stat-change alert" id="statPendingChange"></div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(108,61,232,0.15);color:#8b5cf6">📡</div>
+          <div class="stat-body">
+            <div class="stat-label">Total SOS Alerts</div>
+            <div class="stat-value" id="statTotalAlerts">—</div>
+            <div class="stat-change up" id="statTotalAlertsChange"></div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(239,68,68,0.15);color:#ef4444">🔴</div>
+          <div class="stat-body">
+            <div class="stat-label">High Severity Reports</div>
+            <div class="stat-value" id="statHighSeverity">—</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(0,212,170,0.15);color:#00d4aa">📋</div>
+          <div class="stat-body">
+            <div class="stat-label">Total Reports</div>
+            <div class="stat-value" id="statTotalReports">—</div>
+            <div class="stat-change up" id="statTodayReports"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Recent SOS Alerts</h3><a onclick="showSection('alerts',document.querySelector('[data-section=alerts]'))" style="cursor:pointer;color:var(--purple-light);font-size:0.8rem">View All →</a></div>
+          <div id="recentAlerts" class="item-list">
+            <div class="skeleton-list"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Recent Reports</h3><a onclick="showSection('reports',document.querySelector('[data-section=reports]'))" style="cursor:pointer;color:var(--purple-light);font-size:0.8rem">View All →</a></div>
+          <div id="recentReports" class="item-list">
+            <div class="skeleton-list"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- === LIVE ALERTS === -->
+    <section class="section" id="section-alerts">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">🚨 Live SOS Alerts</h1>
+          <p class="section-sub">Real-time Hand SOS gesture detections from CCTV network</p>
+        </div>
+        <div style="display:flex;gap:0.5rem;align-items:center">
+          <select class="form-control" id="alertStatusFilter" onchange="loadAlerts()" style="width:160px">
+            <option value="">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Reviewing">Reviewing</option>
+            <option value="Approved">Approved</option>
+            <option value="Dispatched">Dispatched</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+          <button class="btn btn-primary" onclick="loadAlerts()">↻ Refresh</button>
+        </div>
+      </div>
+
+      <div class="alerts-container-layout">
+        <!-- Live Stream Panel (Left) -->
+        <div class="card alerts-stream-side" id="alertsLiveStreamCard" style="display:none; flex-direction:column; gap:1rem; width: 450px;">
+          <div class="card-header" style="margin-bottom:0; padding:0 0 0.5rem 0; border-bottom:1px solid var(--border)">
+            <h3 class="card-title" style="display:flex;align-items:center;gap:6px">
+              <span class="live-dot" style="display:inline-block;width:10px;height:10px;background:var(--teal);border-radius:50%;box-shadow:0 0 8px var(--teal);animation:livePulse 2s infinite"></span>
+              Live CCTV Stream (Active)
+            </h3>
+            <span class="badge badge-active" id="alertsActiveCamName">Camera</span>
+          </div>
+          <div id="alertsStreamPreview" style="background:#000;border-radius:10px;overflow:hidden;position:relative;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center">
+            <!-- Feed will be injected here -->
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:0.8rem;color:var(--text-muted)" id="alertsStreamStats">FPS: 0.0 · Frames: 0</span>
+            <button class="btn btn-sm btn-danger" onclick="stopStreamFromAlerts()">Stop Monitoring</button>
+          </div>
+        </div>
+
+        <!-- Alerts Feed (Right/Full width depending on stream) -->
+        <div class="alerts-feed-side">
+          <div id="alertsList" class="alerts-grid">
+            <div class="loading-state"><div class="spinner"></div><p>Loading alerts...</p></div>
+          </div>
+          <div id="alertsPagination" class="pagination"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- === CCTV === -->
+    <section class="section" id="section-cctv">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">📷 CCTV Monitor</h1>
+          <p class="section-sub">Manage cameras and view live streams</p>
+        </div>
+        <button class="btn btn-primary" onclick="openAddCameraModal()">+ Add Camera</button>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Live Stream Preview</h3></div>
+          <div id="streamPreview">
+            <div class="empty-state">
+              <div style="font-size:3rem">📷</div>
+              <p>Select a camera to view stream</p>
+            </div>
+          </div>
+          <div style="display:flex;gap:0.5rem;margin-top:1rem" id="streamControls" hidden>
+            <button class="btn btn-success" id="btnStartStream" onclick="startStream()">▶ Start Stream</button>
+            <button class="btn btn-danger" id="btnStopStream" onclick="stopStream()" style="display:none">⏹ Stop Stream</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Registered Cameras</h3></div>
+          <div id="cameraList">
+            <div class="loading-state"><div class="spinner"></div><p>Loading cameras...</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- === REPORTS === -->
+    <section class="section" id="section-reports">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">📋 Incident Reports</h1>
+          <p class="section-sub">Manage all citizen reports</p>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" class="form-control" id="reportSearch" placeholder="🔍 Search reports..." onkeyup="debouncedSearch()" style="max-width:260px">
+        <select class="form-control" id="reportStatusFilter" onchange="loadReports()" style="width:160px">
+          <option value="">All Statuses</option>
+          <option value="Submitted">Submitted</option>
+          <option value="Verified">Verified</option>
+          <option value="Under Review">Under Review</option>
+          <option value="Assigned">Assigned</option>
+          <option value="Dispatched">Dispatched</option>
+          <option value="Resolved">Resolved</option>
+          <option value="Closed">Closed</option>
+        </select>
+        <select class="form-control" id="reportSeverityFilter" onchange="loadReports()" style="width:140px">
+          <option value="">All Severity</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+        <select class="form-control" id="reportTypeFilter" onchange="loadReports()" style="width:160px">
+          <option value="">All Types</option>
+          <option value="ANONYMOUS">Anonymous</option>
+          <option value="NON_ANONYMOUS">Non-Anonymous</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table" id="reportsTable">
+            <thead>
+              <tr>
+                <th>Report ID</th>
+                <th>Type</th>
+                <th>Incident</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="reportsTableBody">
+              <tr><td colspan="7" class="text-center"><div class="spinner" style="margin:2rem auto"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="reportsPagination" class="pagination"></div>
+      </div>
+    </section>
+
+    <!-- === HEATMAP === -->
+    <section class="section" id="section-heatmap">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">🗺️ Incident Heatmap</h1>
+          <p class="section-sub">Geographic distribution of incidents and SOS alerts</p>
+        </div>
+        <div style="display:flex;gap:0.5rem">
+          <button class="btn btn-outline" id="btnToggleAlertLayer" onclick="toggleAlertLayer()">📡 SOS Alerts</button>
+          <button class="btn btn-outline" id="btnToggleReportLayer" onclick="toggleReportLayer()">📋 Reports</button>
+        </div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div id="map"></div>
+      </div>
+      <div class="legend-bar">
+        <div class="legend-item"><span class="legend-dot" style="background:#ef4444"></span> High Severity</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span> Medium Severity</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#22c55e"></span> Low Severity</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#ff4f7b;animation:alertPulse 1.5s infinite"></span> SOS Alert</div>
+      </div>
+    </section>
+
+    <!-- === DISPATCH === -->
+    <section class="section" id="section-dispatch">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">🚔 Patrol Dispatch</h1>
+          <p class="section-sub">Manage patrol assignments and track dispatch status</p>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Approved Alerts — Awaiting Dispatch</h3></div>
+          <div id="dispatchQueue">
+            <div class="loading-state"><div class="spinner"></div><p>Loading...</p></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Active Dispatches</h3></div>
+          <div id="activeDispatches">
+            <div class="loading-state"><div class="spinner"></div><p>Loading...</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== MODALS ===== -->
+
+  <!-- Alert Detail Modal -->
+  <div class="modal-backdrop" id="alertModal" onclick="closeModal('alertModal')">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title" id="alertModalTitle">SOS Alert Details</h3>
+        <button class="btn-icon" onclick="closeModal('alertModal')">✕</button>
+      </div>
+      <div class="modal-body" id="alertModalBody"></div>
+      <div class="modal-footer" id="alertModalFooter"></div>
+    </div>
+  </div>
+
+  <!-- Report Detail Modal -->
+  <div class="modal-backdrop" id="reportModal" onclick="closeModal('reportModal')">
+    <div class="modal modal-wide" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title" id="reportModalTitle">Report Details</h3>
+        <button class="btn-icon" onclick="closeModal('reportModal')">✕</button>
+      </div>
+      <div class="modal-body" id="reportModalBody"></div>
+      <div class="modal-footer">
+        <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+          <select class="form-control" id="statusUpdateSelect" style="width:180px">
+            <option value="">Update Status...</option>
+            <option value="Verified">Verified</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Assigned">Assigned</option>
+            <option value="Dispatched">Dispatched</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Closed">Closed</option>
+          </select>
+          <input class="form-control" id="statusNotes" placeholder="Notes (optional)" style="flex:1;min-width:180px">
+          <button class="btn btn-primary" onclick="updateReportStatus()">Update Status</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Camera Modal -->
+  <div class="modal-backdrop" id="cameraModal" onclick="closeModal('cameraModal')">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Add CCTV Camera</h3>
+        <button class="btn-icon" onclick="closeModal('cameraModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Camera Name</label>
+          <input class="form-control" id="camName" placeholder="e.g. Main Gate Camera">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stream URL (RTSP or HTTP)</label>
+          <input class="form-control" id="camUrl" placeholder="rtsp://192.168.1.100:554/stream">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Location Name</label>
+          <input class="form-control" id="camLocation" placeholder="e.g. Railway Station Gate 3">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+          <div class="form-group">
+            <label class="form-label">Latitude</label>
+            <input class="form-control" id="camLat" type="number" step="any" placeholder="19.0760">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Longitude</label>
+            <input class="form-control" id="camLng" type="number" step="any" placeholder="72.8777">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('cameraModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="addCamera()">Add Camera</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Evidence Image Lightbox -->
+  <div class="modal-backdrop" id="lightbox" onclick="closeModal('lightbox')" style="z-index:9999">
+    <img id="lightboxImg" src="" alt="Evidence" style="max-width:90vw;max-height:90vh;border-radius:12px;border:1px solid rgba(255,255,255,0.1)">
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="js/api.js"></script>
+  <script>
+    // ====================== INIT ======================
+    let currentUser = null;
+    let leafletMap = null;
+    let reportLayers = [], alertLayersMap = [];
+    let showAlerts = true, showReports = true;
+    let selectedAlertId = null, selectedReportId = null;
+    let selectedCameraId = null, streamActive = false;
+    let currentReportsPage = 1, currentAlertsPage = 1;
+    const PAGE_SIZE = 15;
+
+    let alertsStreamInterval = null;
+    let alertsStreamActive = false;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      currentUser = checkAuth('police');
+      if (!currentUser) return;
+      document.getElementById('userName').textContent = currentUser.name || currentUser.email || 'Officer';
+      initSocket();
+      refreshDashboard();
+      loadCameras();
+
+      // Debounced search
+      window.debouncedSearch = debounce(() => loadReports(), 400);
+    });
+
+    // ====================== SOCKET.IO ======================
+    function initSocket() {
+      const socket = io(BASE_URL, { auth: { token: localStorage.getItem(TOKEN_KEY) } });
+      socket.emit('join-police-dashboard', localStorage.getItem(TOKEN_KEY));
+      socket.on('new-sos-alert', (alert) => {
+        showToast('🚨 New SOS Alert!', `Camera: ${alert.camera_name || alert.camera_id} · ${alert.location_name || ''}`, 'error', 8000);
+        document.getElementById('liveIndicator').style.display = 'flex';
+        
+        // Sync dashboard numbers immediately
+        refreshDashboard();
+        
+        // If Alerts section is active, prepend dynamically
+        if (document.getElementById('section-alerts').classList.contains('active')) {
+          prependAlertToFeed(alert);
+        }
+      });
+      socket.on('new-report', (report) => {
+        showToast('📋 New Incident Report!', `ID: ${report.report_id} · ${report.incident_type}`, 'info', 8000);
+        
+        // Sync dashboard numbers immediately
+        refreshDashboard();
+        
+        // If Reports section is active, refresh table dynamically
+        if (document.getElementById('section-reports').classList.contains('active')) {
+          loadReports(currentReportsPage);
+        } else {
+          // Increment the badge counter
+          const badge = document.getElementById('reportBadge');
+          if (badge) {
+            const currentCount = parseInt(badge.textContent) || 0;
+            badge.textContent = currentCount + 1;
+            badge.style.display = 'flex';
+          }
+        }
+      });
+    }
+
+    // ====================== NAVIGATION ======================
+    function showSection(id, el) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('section-' + id).classList.add('active');
+      if (el) el.classList.add('active');
+      
+      if (id === 'alerts') {
+        loadAlerts();
+        startAlertsStreamCheck();
+      } else {
+        stopAlertsStreamCheck();
+      }
+      
+      if (id === 'reports') {
+        loadReports();
+        const badge = document.getElementById('reportBadge');
+        if (badge) {
+          badge.textContent = '0';
+          badge.style.display = 'none';
+        }
+      }
+      if (id === 'heatmap') initHeatmap();
+      if (id === 'dispatch') loadDispatch();
+      closeSidebar();
+    }
+
+    // ====================== ALERTS STREAM SYNC ======================
+    function startAlertsStreamCheck() {
+      stopAlertsStreamCheck();
+      checkAlertsStreamStatus(); // check immediately
+      alertsStreamInterval = setInterval(checkAlertsStreamStatus, 5000); // check every 5s
+    }
+
+    function stopAlertsStreamCheck() {
+      if (alertsStreamInterval) {
+        clearInterval(alertsStreamInterval);
+        alertsStreamInterval = null;
+      }
+    }
+
+    async function checkAlertsStreamStatus() {
+      // Don't run check if alerts section is not active
+      if (!document.getElementById('section-alerts').classList.contains('active')) {
+        stopAlertsStreamCheck();
+        return;
+      }
+
+      try {
+        const res = await fetch(`${HANDSOS_URL}/api/status`);
+        const status = await res.json();
+        const card = document.getElementById('alertsLiveStreamCard');
+        const preview = document.getElementById('alertsStreamPreview');
+        
+        if (status.running) {
+          document.getElementById('alertsActiveCamName').textContent = status.camera_id || 'Active Stream';
+          document.getElementById('alertsStreamStats').textContent = `FPS: ${status.fps ? status.fps.toFixed(1) : '0.0'} · Frames: ${status.frame_count || 0}`;
+          
+          if (!alertsStreamActive) {
+            alertsStreamActive = true;
+            card.style.display = 'flex';
+            preview.innerHTML = `<img class="stream-frame" style="width:100%;height:100%;object-fit:cover" src="${HANDSOS_URL}/api/stream/feed" alt="Live CCTV Feed" onerror="this.parentElement.innerHTML='<div class=\\'empty-state\\'><p>Stream unavailable</p></div>'">`;
+          }
+        } else {
+          if (alertsStreamActive) {
+            alertsStreamActive = false;
+            card.style.display = 'none';
+            preview.innerHTML = '';
+          }
+        }
+      } catch (err) {
+        if (alertsStreamActive) {
+          alertsStreamActive = false;
+          document.getElementById('alertsLiveStreamCard').style.display = 'none';
+          document.getElementById('alertsStreamPreview').innerHTML = '';
+        }
+      }
+    }
+
+    async function stopStreamFromAlerts() {
+      try {
+        await fetch(`${HANDSOS_URL}/api/stream/stop`, { method: 'POST' }).catch(() => {});
+        showToast('Stream Stopped', 'Monitoring disabled', 'info');
+        checkAlertsStreamStatus();
+      } catch (e) {
+        showToast('Error', e.message, 'error');
+      }
+    }
+
+    function prependAlertToFeed(alert) {
+      const filter = document.getElementById('alertStatusFilter').value;
+      if (currentAlertsPage === 1 && (!filter || filter === alert.status)) {
+        const el = document.getElementById('alertsList');
+        
+        const emptyState = el.querySelector('.empty-state');
+        if (emptyState) el.innerHTML = '';
+        
+        const cardId = `alert-card-${alert.id || alert.alert_id}`;
+        if (document.getElementById(cardId)) return;
+        
+        const cardHtml = `
+          <div class="alert-card alert-card-urgent alert-card-new" id="${cardId}">
+            <div class="alert-card-header">
+              <div style="display:flex;align-items:center;gap:0.75rem">
+                <div class="alert-camera-icon alert-pulse">🚨</div>
+                <div>
+                  <div class="alert-camera-name">${alert.camera_name || 'Unknown Camera'}</div>
+                  <div class="alert-location">📍 ${alert.location_name || 'Unknown'}</div>
+                </div>
+              </div>
+              ${formatStatus(alert.status)}
+            </div>
+            <img class="evidence-thumb" src="${alert.evidence_image_url || `${HANDSOS_URL}/evidence/${alert.alert_id}.jpg`}" onclick="openLightbox(this.src)" onerror="if(this.src!=='${HANDSOS_URL}/evidence/${alert.alert_id}.jpg'){this.src='${HANDSOS_URL}/evidence/${alert.alert_id}.jpg';}else{this.style.display='none';}" alt="Evidence">
+            <div class="alert-meta">
+              <span>🕐 ${formatDate(alert.created_at)}</span>
+              <span>📊 Confidence: ${alert.confidence ? (alert.confidence * 100).toFixed(1) + '%' : 'N/A'}</span>
+            </div>
+            <div class="alert-actions">
+              <button class="btn btn-sm btn-outline" onclick="openAlertModal('${alert.id || alert.alert_id}')">👁 Review</button>
+              ${alert.status === 'Pending' ? `<button class="btn btn-sm btn-warning" onclick="updateAlertStatus('${alert.id || alert.alert_id}','Reviewing')">🔍 Mark Reviewing</button>` : ''}
+              ${alert.status === 'Reviewing' ? `<button class="btn btn-sm btn-success" onclick="updateAlertStatus('${alert.id || alert.alert_id}','Approved')">✅ Approve</button>` : ''}
+              ${alert.status === 'Approved' ? `<button class="btn btn-sm btn-primary" onclick="updateAlertStatus('${alert.id || alert.alert_id}','Dispatched')">🚔 Dispatch</button>` : ''}
+              ${['Approved','Dispatched'].includes(alert.status) ? `<button class="btn btn-sm btn-success" onclick="updateAlertStatus('${alert.id || alert.alert_id}','Resolved')">✔ Resolve</button>` : ''}
+              ${alert.status === 'Pending' ? `<button class="btn btn-sm btn-danger" onclick="updateAlertStatus('${alert.id || alert.alert_id}','Dismissed')">✕ Dismiss</button>` : ''}
+            </div>
+          </div>
+        `;
+        el.insertAdjacentHTML('afterbegin', cardHtml);
+        
+        const cards = el.querySelectorAll('.alert-card');
+        if (cards.length > PAGE_SIZE) {
+          cards[cards.length - 1].remove();
+        }
+      } else {
+        loadAlerts(currentAlertsPage);
+      }
+    }
+
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+    function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); }
+
+    // ====================== DASHBOARD ======================
+    async function refreshDashboard() {
+      document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN');
+      try {
+        const data = await api('GET', '/api/authority/dashboard');
+        animateCounter(document.getElementById('statPendingAlerts'), data.pending_alerts || 0);
+        animateCounter(document.getElementById('statTotalAlerts'), data.alert_count || 0);
+        animateCounter(document.getElementById('statHighSeverity'), data.high_severity_reports || 0);
+        animateCounter(document.getElementById('statTotalReports'), data.report_count || 0);
+        document.getElementById('statTodayReports').textContent = `+${data.today_count || 0} today`;
+        renderRecentAlerts(data.recent_alerts || []);
+        renderRecentReports(data.recent_reports || []);
+        const pendingCount = data.pending_alerts || 0;
+        document.getElementById('alertBadge').textContent = pendingCount;
+        document.getElementById('alertBadge').style.display = pendingCount > 0 ? 'flex' : 'none';
+      } catch(e) {
+        showToast('Dashboard Error', e.message || 'Could not load dashboard data', 'error');
+      }
+    }
+
+    function renderRecentAlerts(alerts) {
+      const el = document.getElementById('recentAlerts');
+      if (!alerts.length) { el.innerHTML = '<div class="empty-state small"><p>No recent alerts</p></div>'; return; }
+      el.innerHTML = alerts.slice(0,5).map(a => `
+        <div class="item-row ${a.status === 'Pending' ? 'item-row-urgent' : ''}" onclick="openAlertModal('${a.id || a.alert_id}')">
+          <div class="item-icon ${a.status === 'Pending' ? 'alert-pulse' : ''}">🚨</div>
+          <div class="item-body">
+            <div class="item-title">${a.camera_name || a.camera_id || 'Unknown Camera'}</div>
+            <div class="item-sub">${a.location_name || 'Unknown Location'} · ${timeAgo(a.created_at)}</div>
+          </div>
+          ${formatStatus(a.status)}
+        </div>`).join('');
+    }
+
+    function renderRecentReports(reports) {
+      const el = document.getElementById('recentReports');
+      if (!reports.length) { el.innerHTML = '<div class="empty-state small"><p>No recent reports</p></div>'; return; }
+      el.innerHTML = reports.slice(0,5).map(r => `
+        <div class="item-row" onclick="openReportModal('${r.id}')">
+          <div class="item-icon">${r.severity === 'High' ? '🔴' : r.severity === 'Medium' ? '🟡' : '🟢'}</div>
+          <div class="item-body">
+            <div class="item-title">${r.report_id}</div>
+            <div class="item-sub">${r.incident_type || 'General'} · ${timeAgo(r.created_at)}</div>
+          </div>
+          ${formatSeverity(r.severity)}
+        </div>`).join('');
+    }
+
+    // ====================== ALERTS ======================
+    async function loadAlerts(page = 1) {
+      currentAlertsPage = page;
+      const status = document.getElementById('alertStatusFilter').value;
+      const q = buildQuery({ status, page, limit: PAGE_SIZE });
+      try {
+        const data = await api('GET', `/api/alerts${q}`);
+        const alerts = data.alerts || data.data || data || [];
+        const total = data.total || alerts.length;
+        renderAlerts(alerts);
+        renderPagination('alertsPagination', page, total, PAGE_SIZE, loadAlerts);
+      } catch(e) {
+        document.getElementById('alertsList').innerHTML = `<div class="error-state">Failed to load alerts: ${e.message}</div>`;
+      }
+    }
+
+    function renderAlerts(alerts) {
+      const el = document.getElementById('alertsList');
+      if (!alerts.length) {
+        el.innerHTML = '<div class="empty-state"><div style="font-size:3rem">✅</div><p>No SOS alerts found</p></div>';
+        return;
+      }
+      el.innerHTML = alerts.map(a => `
+        <div class="alert-card ${a.status === 'Pending' ? 'alert-card-urgent' : ''}">
+          <div class="alert-card-header">
+            <div style="display:flex;align-items:center;gap:0.75rem">
+              <div class="alert-camera-icon ${a.status === 'Pending' ? 'alert-pulse' : ''}">🚨</div>
+              <div>
+                <div class="alert-camera-name">${a.camera_name || 'Unknown Camera'}</div>
+                <div class="alert-location">📍 ${a.location_name || 'Unknown'}</div>
+              </div>
+            </div>
+            ${formatStatus(a.status)}
+          </div>
+          <img class="evidence-thumb" src="${a.evidence_image_url || `${HANDSOS_URL}/evidence/${a.alert_id}.jpg`}" onclick="openLightbox(this.src)" onerror="if(this.src!=='${HANDSOS_URL}/evidence/${a.alert_id}.jpg'){this.src='${HANDSOS_URL}/evidence/${a.alert_id}.jpg';}else{this.style.display='none';}" alt="Evidence">
+          <div class="alert-meta">
+            <span>🕐 ${formatDate(a.created_at)}</span>
+            <span>📊 Confidence: ${a.confidence ? (a.confidence * 100).toFixed(1) + '%' : 'N/A'}</span>
+          </div>
+          <div class="alert-actions">
+            <button class="btn btn-sm btn-outline" onclick="openAlertModal('${a.id}')">👁 Review</button>
+            ${a.status === 'Pending' ? `<button class="btn btn-sm btn-warning" onclick="updateAlertStatus('${a.id}','Reviewing')">🔍 Mark Reviewing</button>` : ''}
+            ${a.status === 'Reviewing' ? `<button class="btn btn-sm btn-success" onclick="updateAlertStatus('${a.id}','Approved')">✅ Approve</button>` : ''}
+            ${a.status === 'Approved' ? `<button class="btn btn-sm btn-primary" onclick="updateAlertStatus('${a.id}','Dispatched')">🚔 Dispatch</button>` : ''}
+            ${['Approved','Dispatched'].includes(a.status) ? `<button class="btn btn-sm btn-success" onclick="updateAlertStatus('${a.id}','Resolved')">✔ Resolve</button>` : ''}
+            ${a.status === 'Pending' ? `<button class="btn btn-sm btn-danger" onclick="updateAlertStatus('${a.id}','Dismissed')">✕ Dismiss</button>` : ''}
+          </div>
+        </div>`).join('');
+    }
+
+    async function updateAlertStatus(id, status) {
+      try {
+        await api('PATCH', `/api/alerts/${id}/status`, { status });
+        showToast('Updated', `Alert marked as ${status}`, 'success');
+        loadAlerts(currentAlertsPage);
+        refreshDashboard();
+      } catch(e) { showToast('Error', e.message, 'error'); }
+    }
+
+    async function openAlertModal(id) {
+      selectedAlertId = id;
+      try {
+        const data = await api('GET', `/api/alerts/${id}`);
+        const a = data.alert || data;
+        document.getElementById('alertModalTitle').textContent = `Alert · ${a.alert_id || id}`;
+        document.getElementById('alertModalBody').innerHTML = `
+          <div class="detail-grid">
+            <div class="detail-row"><span class="detail-label">Camera</span><span>${a.camera_name || 'N/A'}</span></div>
+            <div class="detail-row"><span class="detail-label">Location</span><span>${a.location_name || 'N/A'}</span></div>
+            <div class="detail-row"><span class="detail-label">Status</span><span>${formatStatus(a.status)}</span></div>
+            <div class="detail-row"><span class="detail-label">Confidence</span><span>${a.confidence ? (a.confidence*100).toFixed(1)+'%' : 'N/A'}</span></div>
+            <div class="detail-row"><span class="detail-label">Detected At</span><span>${formatDate(a.created_at)}</span></div>
+            ${a.notes ? `<div class="detail-row"><span class="detail-label">Notes</span><span>${a.notes}</span></div>` : ''}
+          </div>
+          <div style="margin-top:1rem"><p class="form-label" style="margin-bottom:0.5rem">Evidence Frame</p><img src="${a.evidence_image_url || `${HANDSOS_URL}/evidence/${a.alert_id || id}.jpg`}" style="width:100%;border-radius:10px;cursor:pointer" onclick="openLightbox(this.src)" onerror="if(this.src!=='${HANDSOS_URL}/evidence/${a.alert_id || id}.jpg'){this.src='${HANDSOS_URL}/evidence/${a.alert_id || id}.jpg';}else{this.style.display='none';}" alt="Evidence capture"></div>`;
+        document.getElementById('alertModalFooter').innerHTML = `
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+            ${a.status === 'Pending' ? `<button class="btn btn-warning" onclick="updateAlertStatus('${id}','Reviewing');closeModal('alertModal')">🔍 Mark Reviewing</button>` : ''}
+            ${a.status === 'Reviewing' ? `<button class="btn btn-success" onclick="updateAlertStatus('${id}','Approved');closeModal('alertModal')">✅ Approve</button>` : ''}
+            ${a.status === 'Approved' ? `<button class="btn btn-primary" onclick="updateAlertStatus('${id}','Dispatched');closeModal('alertModal')">🚔 Dispatch Patrol</button>` : ''}
+            <button class="btn btn-outline" onclick="closeModal('alertModal')">Close</button>
+          </div>`;
+        openModal('alertModal');
+      } catch(e) { showToast('Error', e.message, 'error'); }
+    }
+
+    // ====================== CCTV ======================
+    async function loadCameras() {
+      try {
+        const data = await api('GET', '/api/authority/cameras');
+        const cameras = data.cameras || data.data || data || [];
+        const el = document.getElementById('cameraList');
+        if (!cameras.length) {
+          el.innerHTML = '<div class="empty-state small"><p>No cameras registered</p></div>';
+          return;
+        }
+        el.innerHTML = cameras.map(c => `
+          <div class="camera-card" onclick="selectCamera('${c.id}','${c.stream_url || ''}','${c.name}')" style="cursor:pointer;margin-bottom:0.75rem">
+            <div class="camera-status-dot ${c.is_active ? 'live' : 'offline'}"></div>
+            <div style="flex:1">
+              <div style="font-weight:600;font-size:0.9rem">${c.name}</div>
+              <div style="font-size:0.75rem;color:var(--text-muted)">${c.location_name || 'No location'}</div>
+              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;font-family:monospace">${c.stream_url || 'No URL'}</div>
+            </div>
+            <span class="badge ${c.is_active ? 'badge-active' : 'badge-inactive'}">${c.is_active ? 'Live' : 'Offline'}</span>
+          </div>`).join('');
+      } catch(e) { showToast('Error', 'Could not load cameras', 'error'); }
+    }
+
+    function selectCamera(id, url, name) {
+      selectedCameraId = id;
+      document.getElementById('streamControls').removeAttribute('hidden');
+      document.getElementById('streamPreview').innerHTML = `<div class="empty-state"><div style="font-size:2rem">📷</div><p>Camera: <strong>${name}</strong></p><p style="font-size:0.75rem;color:var(--text-muted)">${url}</p><p style="font-size:0.8rem;margin-top:0.5rem">Click ▶ Start Stream to begin monitoring</p></div>`;
+      showToast('Camera Selected', name, 'info');
+    }
+
+    async function startStream() {
+      if (!selectedCameraId) return;
+      try {
+        const cameras = await api('GET', '/api/authority/cameras');
+        const cam = (cameras.cameras || cameras.data || cameras).find(c => c.id === selectedCameraId);
+        const streamUrl = cam?.stream_url;
+        
+        const body = streamUrl && !streamUrl.startsWith('0') ? { stream_url: streamUrl, camera_id: selectedCameraId } : { device: 0, camera_id: selectedCameraId };
+        await fetch(`${HANDSOS_URL}/api/stream/start`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        document.getElementById('streamPreview').innerHTML = `<img class="stream-frame" src="${HANDSOS_URL}/api/stream/feed" alt="Live CCTV Feed" onerror="this.parentElement.innerHTML='<div class=\\'empty-state\\'><p>Stream unavailable</p></div>'">`;
+        document.getElementById('btnStartStream').style.display = 'none';
+        document.getElementById('btnStopStream').style.display = 'inline-flex';
+        streamActive = true;
+        showToast('Stream Started', 'Monitoring for SOS gestures', 'success');
+      } catch(e) { showToast('Error', 'Could not start stream: ' + e.message, 'error'); }
+    }
+
+    async function stopStream() {
+      try {
+        await fetch(`${HANDSOS_URL}/api/stream/stop`, { method: 'POST' }).catch(() => {});
+        document.getElementById('streamPreview').innerHTML = '<div class="empty-state"><p>Stream stopped</p></div>';
+        document.getElementById('btnStartStream').style.display = 'inline-flex';
+        document.getElementById('btnStopStream').style.display = 'none';
+        streamActive = false;
+        showToast('Stream Stopped', '', 'info');
+      } catch(e) { showToast('Error', e.message, 'error'); }
+    }
+
+    function openAddCameraModal() { openModal('cameraModal'); }
+
+    async function addCamera() {
+      const name = document.getElementById('camName').value.trim();
+      const stream_url = document.getElementById('camUrl').value.trim();
+      const location_name = document.getElementById('camLocation').value.trim();
+      const latitude = parseFloat(document.getElementById('camLat').value) || null;
+      const longitude = parseFloat(document.getElementById('camLng').value) || null;
+      if (!name || !stream_url) { showToast('Validation', 'Name and Stream URL are required', 'warning'); return; }
+      try {
+        await api('POST', '/api/authority/cameras', { name, stream_url, location_name, latitude, longitude });
+        closeModal('cameraModal');
+        showToast('Camera Added', name, 'success');
+        loadCameras();
+      } catch(e) { showToast('Error', e.message, 'error'); }
+    }
+
+    // ====================== REPORTS ======================
+    async function loadReports(page = 1) {
+      currentReportsPage = page;
+      const search = document.getElementById('reportSearch').value;
+      const status = document.getElementById('reportStatusFilter').value;
+      const severity = document.getElementById('reportSeverityFilter').value;
+      const report_type = document.getElementById('reportTypeFilter').value;
+      const q = buildQuery({ search, status, severity, report_type, page, limit: PAGE_SIZE });
+      try {
+        const data = await api('GET', `/api/reports${q}`);
+        const reports = data.reports || data.data || data || [];
+        const total = data.total || reports.length;
+        renderReportsTable(reports);
+        renderPagination('reportsPagination', page, total, PAGE_SIZE, loadReports);
+      } catch(e) {
+        document.getElementById('reportsTableBody').innerHTML = `<tr><td colspan="7" class="text-center" style="color:var(--rose)">Error: ${e.message}</td></tr>`;
+      }
+    }
+
+    function renderReportsTable(reports) {
+      const tbody = document.getElementById('reportsTableBody');
+      if (!reports.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center"><div class="empty-state small"><p>No reports found</p></div></td></tr>';
+        return;
+      }
+      tbody.innerHTML = reports.map(r => `
+        <tr class="table-row" onclick="openReportModal('${r.id}')" style="cursor:pointer">
+          <td><code style="font-size:0.75rem;color:var(--purple-light)">${r.report_id}</code></td>
+          <td><span class="badge ${r.report_type === 'ANONYMOUS' ? 'badge-ghost' : 'badge-reviewing'}">${r.report_type === 'ANONYMOUS' ? '🔒 Anon' : '👤 Identified'}</span></td>
+          <td><span title="${r.description}">${truncate(r.incident_type || r.description, 28)}</span></td>
+          <td>${formatSeverity(r.severity)}</td>
+          <td>${formatStatus(r.status)}</td>
+          <td style="font-size:0.78rem;color:var(--text-muted)">${formatDate(r.created_at, false)}</td>
+          <td><button class="btn btn-sm btn-outline" onclick="event.stopPropagation();openReportModal('${r.id}')">View</button></td>
+        </tr>`).join('');
+    }
+
+    async function openReportModal(id) {
+      selectedReportId = id;
+      try {
+        const data = await api('GET', `/api/reports/${id}`);
+        const r = data.report || data;
+        const history = data.status_history || r.status_history || [];
+        document.getElementById('reportModalTitle').textContent = `Report ${r.report_id}`;
+        document.getElementById('reportModalBody').innerHTML = `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+            <div>
+              <h4 style="color:var(--text-muted);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.75rem">Incident Details</h4>
+              <div class="detail-grid">
+                <div class="detail-row"><span class="detail-label">Report ID</span><code style="color:var(--purple-light)">${r.report_id}</code></div>
+                <div class="detail-row"><span class="detail-label">Type</span><span>${r.report_type}</span></div>
+                <div class="detail-row"><span class="detail-label">Incident</span><span>${r.incident_type || 'N/A'}</span></div>
+                <div class="detail-row"><span class="detail-label">Severity</span>${formatSeverity(r.severity)}</div>
+                <div class="detail-row"><span class="detail-label">Status</span>${formatStatus(r.status)}</div>
+                <div class="detail-row"><span class="detail-label">Location</span><span>${r.incident_location || 'N/A'}</span></div>
+                <div class="detail-row"><span class="detail-label">Date</span><span>${formatDate(r.incident_date || r.created_at)}</span></div>
+                <div class="detail-row"><span class="detail-label">Verification Phone</span><span style="font-weight:600;color:var(--teal)">${r.phone_number || 'N/A'}</span></div>
+              </div>
+              <div style="margin-top:1rem">
+                <div class="form-label" style="margin-bottom:0.5rem">Description</div>
+                <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:0.85rem;font-size:0.88rem;line-height:1.6;color:var(--text-secondary)">${r.description || 'N/A'}</div>
+              </div>
+              ${r.ai_summary ? `<div style="margin-top:1rem"><div class="form-label" style="margin-bottom:0.5rem">🤖 AI Summary</div><div style="background:rgba(108,61,232,0.08);border:1px solid rgba(108,61,232,0.2);border-radius:10px;padding:0.85rem;font-size:0.85rem;line-height:1.6;color:var(--text-secondary)">${r.ai_summary}</div></div>` : ''}
+            </div>
+            <div>
+              <h4 style="color:var(--text-muted);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.75rem">Status Timeline</h4>
+              <div class="timeline">${history.length ? history.map((h,i) => `
+                <div class="timeline-item">
+                  <div style="display:flex;flex-direction:column;align-items:center">
+                    <div class="timeline-dot" style="background:${i===0?'var(--teal)':'var(--purple)'}"></div>
+                    ${i < history.length-1 ? '<div class="timeline-line"></div>' : ''}
+                  </div>
+                  <div class="timeline-body">
+                    <div style="font-weight:600;font-size:0.85rem">${h.status}</div>
+                    <div style="font-size:0.75rem;color:var(--text-muted)">${formatDate(h.created_at)}</div>
+                    ${h.notes ? `<div style="font-size:0.8rem;color:var(--text-secondary);margin-top:3px">${h.notes}</div>` : ''}
+                  </div>
+                </div>`).join('') : '<p style="color:var(--text-muted);font-size:0.85rem">No status history</p>'}</div>
+              ${r.suspect_description ? `<div style="margin-top:1rem"><div class="form-label">Suspect Description</div><div style="background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.15);border-radius:10px;padding:0.75rem;font-size:0.85rem;margin-top:0.5rem">${r.suspect_description}</div></div>` : ''}
+              ${r.witness_info ? `<div style="margin-top:0.75rem"><div class="form-label">Witness Info</div><div style="font-size:0.85rem;padding:0.5rem;color:var(--text-secondary)">${r.witness_info}</div></div>` : ''}
+              
+              ${r.evidence_files && r.evidence_files.length ? `
+                <div style="margin-top:1.25rem">
+                  <h4 style="color:var(--text-muted);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.75rem">Attached Evidence</h4>
+                  <div style="display:flex;flex-direction:column;gap:0.75rem">
+                    ${r.evidence_files.map(file => {
+                      const ext = (file.split('.').pop() || '').toLowerCase();
+                      const fileUrl = `${BASE_URL}${file}`;
+                      if (['jpg', 'jpeg', 'png', 'gif'].includes(ext)) {
+                        return `<div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:0.5rem;text-align:center">
+                          <img src="${fileUrl}" style="max-width:100%;max-height:160px;border-radius:6px;cursor:pointer" onclick="window.open('${fileUrl}')">
+                        </div>`;
+                      } else if (['mp4', 'webm'].includes(ext)) {
+                        return `<video src="${fileUrl}" controls style="width:100%;max-height:180px;border-radius:6px;background:#000"></video>`;
+                      } else if (['mp3', 'wav', 'ogg'].includes(ext)) {
+                        return `<audio src="${fileUrl}" controls style="width:100%"></audio>`;
+                      } else {
+                        return `<a href="${fileUrl}" target="_blank" class="btn btn-sm btn-outline" style="display:flex;align-items:center;justify-content:center;gap:6px">📁 View Attachment (${ext.toUpperCase()})</a>`;
+                      }
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>`;
+        openModal('reportModal');
+      } catch(e) { showToast('Error', e.message, 'error'); }
+    }
+
+    async function updateReportStatus() {
+      const status = document.getElementById('statusUpdateSelect').value;
+      const notes = document.getElementById('statusNotes').value;
+      if (!status) { showToast('Select a status', '', 'warning'); return; }
+      try {
+        await api('PATCH', `/api/reports/${selectedReportId}/status`, { status, notes });
+        showToast('Status Updated', status, 'success');
+        closeModal('reportModal');
+        loadReports(currentReportsPage);
+        refreshDashboard();
+      } catch(e) { showToast('Error', e.message, 'error'); }
+    }
+
+    // ====================== HEATMAP ======================
+    function initHeatmap() {
+      if (leafletMap) { loadHeatmapData(); return; }
+      leafletMap = L.map('map', { zoomControl: true }).setView([18.5308, 73.8475], 14);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '©OpenStreetMap ©CartoDB', maxZoom: 19
+      }).addTo(leafletMap);
+
+      // Add legend
+      const legend = L.control({ position: 'bottomright' });
+      legend.onAdd = function (map) {
+        const div = L.DomUtil.create('div', 'info legend');
+        div.style.background = 'rgba(10,10,26,0.9)';
+        div.style.border = '1px solid rgba(255,255,255,0.15)';
+        div.style.borderRadius = '8px';
+        div.style.padding = '10px';
+        div.style.color = '#fff';
+        div.style.fontSize = '0.78rem';
+        div.style.lineHeight = '1.5';
+        div.innerHTML = `
+          <h4 style="margin:0 0 6px 0;font-size:0.82rem;color:var(--teal);font-weight:700">Map Legend</h4>
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="display:inline-block;width:10px;height:10px;background:#ef4444;border-radius:50%"></span> High Severity</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="display:inline-block;width:10px;height:10px;background:#f59e0b;border-radius:50%"></span> Medium Severity</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="display:inline-block;width:10px;height:10px;background:#22c55e;border-radius:50%"></span> Low Severity</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="display:inline-block;width:12px;height:12px;background:#ff4f7b;border:1px solid #fff;border-radius:50%"></span> 🚨 SOS Alert</div>
+          <div style="height:1px;background:rgba(255,255,255,0.1);margin:6px 0"></div>
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">👮 Police Station</div>
+          <div style="display:flex;align-items:center;gap:6px">🏥 Hospital</div>
+        `;
+        return div;
+      };
+      legend.addTo(leafletMap);
+
+      // Plot static safety and medical facilities
+      const staticFacilities = [
+        { type: 'police', name: 'Shivaji Nagar Police Station', lat: 18.5323, lng: 73.8465 },
+        { type: 'hospital', name: 'Sancheti Hospital', lat: 18.5322, lng: 73.8496 },
+        { type: 'police', name: 'Kothrud Police Station', lat: 18.5074, lng: 73.8077 },
+        { type: 'hospital', name: 'Sahyadri Hospital Kothrud', lat: 18.5042, lng: 73.8123 },
+        { type: 'police', name: 'Chatushrungi Police Station (SB Road)', lat: 18.5415, lng: 73.8278 },
+        { type: 'hospital', name: 'Ratna Memorial Hospital', lat: 18.5312, lng: 73.8290 },
+        { type: 'police', name: 'Vishrambaug Police Station (Peth Area)', lat: 18.5135, lng: 73.8548 },
+        { type: 'hospital', name: 'Deenanath Mangeshkar Hospital', lat: 18.5085, lng: 73.8378 },
+        { type: 'hospital', name: 'Poona Hospital', lat: 18.5125, lng: 73.8427 }
+      ];
+
+      const policeIcon = L.divIcon({
+        html: '<div style="font-size:22px;filter:drop-shadow(0 0 4px rgba(59,130,246,0.6));cursor:pointer">👮</div>',
+        iconSize: [24, 24],
+        className: 'div-icon-police'
+      });
+      const hospitalIcon = L.divIcon({
+        html: '<div style="font-size:22px;filter:drop-shadow(0 0 4px rgba(239,68,68,0.6));cursor:pointer">🏥</div>',
+        iconSize: [24, 24],
+        className: 'div-icon-hospital'
+      });
+
+      staticFacilities.forEach(f => {
+        const icon = f.type === 'police' ? policeIcon : hospitalIcon;
+        const label = f.type === 'police' ? '👮 Police Station' : '🏥 Hospital';
+        L.marker([f.lat, f.lng], { icon: icon })
+          .addTo(leafletMap)
+          .bindPopup(`<b>${label}</b><br>${f.name}`);
+      });
+
+      loadHeatmapData();
+    }
+
+    async function loadHeatmapData() {
+      try {
+        const [incidentData, alertData] = await Promise.all([
+          api('GET', '/api/heatmap/incidents').catch(() => []),
+          api('GET', '/api/heatmap/alerts').catch(() => [])
+        ]);
+        const incidents = incidentData.data || incidentData || [];
+        const alerts = alertData.data || alertData || [];
+        reportLayers.forEach(l => leafletMap.removeLayer(l));
+        alertLayersMap.forEach(l => leafletMap.removeLayer(l));
+        reportLayers = []; alertLayersMap = [];
+        incidents.forEach(pt => {
+          const color = pt.severity === 'High' ? '#ef4444' : pt.severity === 'Medium' ? '#f59e0b' : '#22c55e';
+          const m = L.circleMarker([pt.latitude, pt.longitude], { radius: 8, fillColor: color, color: '#fff', weight: 1, opacity: 0.9, fillOpacity: 0.7 }).addTo(leafletMap);
+          m.bindPopup(`<b>${pt.severity || 'Unknown'} Severity</b><br>Count: ${pt.count || 1}`);
+          if (showReports) m.addTo(leafletMap);
+          reportLayers.push(m);
+        });
+        alerts.forEach(pt => {
+          const m = L.circleMarker([pt.latitude, pt.longitude], { radius: 10, fillColor: '#ff4f7b', color: '#fff', weight: 1.5, opacity: 1, fillOpacity: 0.8 }).addTo(leafletMap);
+          m.bindPopup(`<b>🚨 SOS Alert</b><br>Count: ${pt.count || 1}`);
+          if (showAlerts) m.addTo(leafletMap);
+          alertLayersMap.push(m);
+        });
+      } catch(e) { showToast('Heatmap Error', e.message, 'error'); }
+    }
+
+    function toggleAlertLayer() {
+      showAlerts = !showAlerts;
+      alertLayersMap.forEach(l => showAlerts ? l.addTo(leafletMap) : leafletMap.removeLayer(l));
+      document.getElementById('btnToggleAlertLayer').classList.toggle('btn-outline', !showAlerts);
+      document.getElementById('btnToggleAlertLayer').classList.toggle('btn-primary', showAlerts);
+    }
+    function toggleReportLayer() {
+      showReports = !showReports;
+      reportLayers.forEach(l => showReports ? l.addTo(leafletMap) : leafletMap.removeLayer(l));
+      document.getElementById('btnToggleReportLayer').classList.toggle('btn-outline', !showReports);
+      document.getElementById('btnToggleReportLayer').classList.toggle('btn-primary', showReports);
+    }
+
+    // ====================== DISPATCH ======================
+    async function loadDispatch() {
+      try {
+        const data = await api('GET', '/api/alerts?status=Approved');
+        const approved = data.alerts || data.data || data || [];
+        const dispatchedData = await api('GET', '/api/alerts?status=Dispatched');
+        const dispatched = dispatchedData.alerts || dispatchedData.data || dispatchedData || [];
+        const queueEl = document.getElementById('dispatchQueue');
+        const activeEl = document.getElementById('activeDispatches');
+        queueEl.innerHTML = approved.length ? approved.map(a => `
+          <div class="dispatch-card">
+            <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:0.75rem">
+              <div>
+                <div style="font-weight:700">${a.camera_name || 'Unknown Camera'}</div>
+                <div style="font-size:0.78rem;color:var(--text-muted)">📍 ${a.location_name || 'Unknown'}</div>
+              </div>
+              ${formatStatus(a.status)}
+            </div>
+            <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.75rem">Detected: ${formatDate(a.created_at)}</div>
+            <button class="btn btn-primary btn-sm" onclick="updateAlertStatus('${a.id}','Dispatched');loadDispatch()">🚔 Dispatch Patrol</button>
+          </div>`).join('') : '<div class="empty-state small"><div style="font-size:2rem">✅</div><p>No alerts awaiting dispatch</p></div>';
+        activeEl.innerHTML = dispatched.length ? dispatched.map(a => `
+          <div class="dispatch-card">
+            <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:0.75rem">
+              <div>
+                <div style="font-weight:700">${a.camera_name || 'Unknown'}</div>
+                <div style="font-size:0.78rem;color:var(--text-muted)">📍 ${a.location_name || ''}</div>
+              </div>
+              ${formatStatus(a.status)}
+            </div>
+            <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.75rem">Dispatched: ${formatDate(a.dispatched_at || a.updated_at)}</div>
+            <button class="btn btn-success btn-sm" onclick="updateAlertStatus('${a.id}','Resolved');loadDispatch()">✔ Mark Resolved</button>
+          </div>`).join('') : '<div class="empty-state small"><p>No active dispatches</p></div>';
+      } catch(e) { showToast('Error', e.message, 'error'); }
+    }
+
+    // ====================== UTILS ======================
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function openLightbox(src) { document.getElementById('lightboxImg').src = src; openModal('lightbox'); }
+
+    function renderPagination(containerId, page, total, limit, callback) {
+      const totalPages = Math.ceil(total / limit);
+      const el = document.getElementById(containerId);
+      if (totalPages <= 1) { el.innerHTML = ''; return; }
+      let html = '';
+      if (page > 1) html += `<button class="btn btn-sm btn-outline" onclick="${callback.name}(${page-1})">← Prev</button>`;
+      for (let i = Math.max(1, page-2); i <= Math.min(totalPages, page+2); i++) {
+        html += `<button class="btn btn-sm ${i===page?'btn-primary':'btn-outline'}" onclick="${callback.name}(${i})">${i}</button>`;
+      }
+      if (page < totalPages) html += `<button class="btn btn-sm btn-outline" onclick="${callback.name}(${page+1})">Next →</button>`;
+      el.innerHTML = html;
+    }
+
+    function doLogout() { logout(); }
+
+    // Auto-refresh dashboard every 60s
+    setInterval(refreshDashboard, 60000);
+  </script>
+</body>
+</html>

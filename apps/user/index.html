@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multi-Modal Emergency Response & Incident Analysis Systems - (MERS)</title>
+  <meta name="description" content="Multi-Modal Emergency Response & Incident Analysis Systems (MERS) protects women and children with AI-powered safety tools, anonymous reporting, and real-time incident tracking.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=1.1.0">
+</head>
+<body>
+  <!-- NAV -->
+  <nav class="nav" id="mainNav">
+    <a class="nav-logo" href="index.html">
+      <div class="nav-logo-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7l-9-5z" fill="rgba(255,107,157,0.4)" stroke="#ff6b9d" stroke-width="1.5"/>
+          <path d="M12 8v4M12 16h.01" stroke="#ff6b9d" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="nav-logo-name">MERS</span>
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a class="nav-link active" href="index.html">Home</a>
+      <a class="nav-link" href="index.html#rights">Know Your Rights</a>
+      <a class="nav-link" href="report.html">Report</a>
+      <a class="nav-link" href="track.html">Track Report</a>
+      <a class="nav-link" href="route.html">Safe Routing</a>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.75rem">
+      <button class="btn-sos" onclick="openEmergencyModal()" id="sosBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        Emergency Support
+      </button>
+      <button class="nav-mobile-toggle" onclick="toggleMobileNav()" aria-label="Menu">☰</button>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="hero-content">
+      <div class="hero-badge">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px"><path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7l-9-5z"/></svg>
+        AI-Powered Safety for Women & Children
+      </div>
+      <h1 class="hero-title">You Are Not Alone.</h1>
+      <p class="hero-sub">Multi-Modal Emergency Response & Incident Analysis Systems (MERS) protects women and children with AI-powered safety tools, anonymous reporting, and real-time authority response.</p>
+      <div class="hero-cta">
+        <a href="report.html" class="btn btn-primary btn-lg">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          Report an Incident
+        </a>
+        <a href="route.html" class="btn btn-outline btn-lg">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6.5px"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line></svg>
+          Live Safe Routing
+        </a>
+        <a href="track.html" class="btn btn-outline btn-lg">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          Track Your Report
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- RIGHTS AWARENESS -->
+  <section class="page-section" id="rights">
+    <div>
+      <div class="section-label">Know Your Rights</div>
+      <h2 class="section-title">You Have the Law on Your Side</h2>
+      <p class="section-sub">Every woman and child in India has strong legal protections. Click any card to learn more.</p>
+    </div>
+    <div class="rights-grid">
+      <div class="right-card" onclick="toggleRight(this)">
+        <div class="right-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--rose)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        </div>
+        <div class="right-card-name">Zero FIR</div>
+        <div class="right-card-desc">File an FIR at any police station, regardless of jurisdiction of the crime.</div>
+        <div class="right-card-expand">You can register a Zero FIR at any police station in India. The station is legally bound to record it and transfer it to the jurisdiction-appropriate station. No police officer can refuse to register it.</div>
+      </div>
+      <div class="right-card" onclick="toggleRight(this)">
+        <div class="right-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--purple-light,#a78bfa)"><path d="M12 2v20M17 5H7M4 10a4 4 0 0 0 8 0M12 10a4 4 0 0 0 8 0"></path></svg>
+        </div>
+        <div class="right-card-name">Section 375/376 IPC</div>
+        <div class="right-card-desc">Strong legal protections against sexual assault with stringent punishment.</div>
+        <div class="right-card-expand">Section 376 IPC provides for punishment of 7 years to life imprisonment for rape. The Criminal Law (Amendment) Act 2013 significantly strengthened these provisions. Marital rape during separation is also punishable.</div>
+      </div>
+      <div class="right-card" onclick="toggleRight(this)">
+        <div class="right-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold)"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        </div>
+        <div class="right-card-name">Domestic Violence Act 2005</div>
+        <div class="right-card-desc">Protection from all forms of domestic violence including emotional and economic abuse.</div>
+        <div class="right-card-expand">The Protection of Women from Domestic Violence Act 2005 covers physical, sexual, emotional, verbal, and economic abuse by any family member. You can apply for a Protection Order, Residence Order, and Monetary Relief from a Magistrate.</div>
+      </div>
+      <div class="right-card" onclick="toggleRight(this)">
+        <div class="right-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--green)"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        </div>
+        <div class="right-card-name">POCSO Act</div>
+        <div class="right-card-desc">Protection of Children from Sexual Offences — covers all children under 18.</div>
+        <div class="right-card-expand">The POCSO Act 2012 protects children under 18 from sexual assault, harassment, and pornography. It mandates child-friendly procedures, in-camera trials, and strict punishments. Reporting is mandatory — failure to report is an offence.</div>
+      </div>
+      <div class="right-card" onclick="toggleRight(this)">
+        <div class="right-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#ef4444"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
+        </div>
+        <div class="right-card-name">Section 354 IPC</div>
+        <div class="right-card-desc">Assault or criminal force against a woman with intent to outrage her modesty.</div>
+        <div class="right-card-expand">Section 354 IPC covers assault or use of criminal force against a woman with the intent to outrage her modesty. Punishment ranges from 1–5 years. Section 354A covers sexual harassment, 354B outraging modesty by stripping, 354C stalking, 354D voyeurism.</div>
+      </div>
+      <div class="right-card" onclick="toggleRight(this)">
+        <div class="right-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--rose)"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+        </div>
+        <div class="right-card-name">Maternity Benefit Act</div>
+        <div class="right-card-desc">Workplace rights for mothers including paid maternity leave and nursing breaks.</div>
+        <div class="right-card-expand">The Maternity Benefit (Amendment) Act 2017 entitles women to 26 weeks of paid maternity leave (for first 2 children). Employers with 50+ employees must provide crèche facilities. Nursing breaks are a legal right. Termination during maternity is illegal.</div>
+      </div>
+      <div class="right-card" onclick="toggleRight(this)">
+        <div class="right-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#f43f5e"><path d="M14.5 17.5L3 6M13 19l-9-9M16 16l4-4M19 19l-4-4M13 13l4-4M21 6a3 3 0 1 0-6 0v3h6V6z"></path></svg>
+        </div>
+        <div class="right-card-name">Section 498A IPC</div>
+        <div class="right-card-desc">Legal protection against cruelty by husband or relatives.</div>
+        <div class="right-card-expand">Section 498A IPC criminalises cruelty by a husband or his relatives including physical, mental harassment, and demands for dowry. It is cognizable and non-bailable. Punishment is up to 3 years imprisonment plus fine.</div>
+      </div>
+      <div class="right-card" onclick="toggleRight(this)">
+        <div class="right-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--teal)"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        </div>
+        <div class="right-card-name">Right to Privacy</div>
+        <div class="right-card-desc">You cannot be photographed, filmed, or recorded without consent.</div>
+        <div class="right-card-expand">The Supreme Court in Justice K.S. Puttaswamy v. Union of India (2017) declared privacy a fundamental right. Section 354C IPC specifically criminalises voyeurism. The IT Act addresses cyber crimes including non-consensual image sharing.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- EMERGENCY HELPLINES -->
+  <section class="page-section" id="helplines" style="background:linear-gradient(135deg,rgba(255,107,157,0.04),rgba(139,92,246,0.04));border-radius:24px;padding:4rem 2rem">
+    <div style="text-align:center;max-width:500px;margin:0 auto 2rem">
+      <div class="section-label">Emergency Helplines</div>
+      <h2 class="section-title">Help is One Call Away</h2>
+      <p class="section-sub">These lines operate 24/7. You are not alone.</p>
+    </div>
+    <div class="helpline-grid">
+      <div class="helpline-card">
+        <div class="helpline-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--rose)"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M12 6v6l4 2"></path></svg>
+        </div>
+        <div class="helpline-name">Women Helpline</div>
+        <div class="helpline-number">1091</div>
+        <a href="tel:1091" class="btn-call">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+          Call Now
+        </a>
+      </div>
+      <div class="helpline-card">
+        <div class="helpline-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#ef4444"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        </div>
+        <div class="helpline-name">National Emergency</div>
+        <div class="helpline-number">112</div>
+        <a href="tel:112" class="btn-call">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+          Call Now
+        </a>
+      </div>
+      <div class="helpline-card">
+        <div class="helpline-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#3b82f6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        </div>
+        <div class="helpline-name">Police</div>
+        <div class="helpline-number">100</div>
+        <a href="tel:100" class="btn-call">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+          Call Now
+        </a>
+      </div>
+      <div class="helpline-card">
+        <div class="helpline-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--green)"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        </div>
+        <div class="helpline-name">Child Helpline</div>
+        <div class="helpline-number">1098</div>
+        <a href="tel:1098" class="btn-call">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+          Call Now
+        </a>
+      </div>
+      <div class="helpline-card">
+        <div class="helpline-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold)"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        </div>
+        <div class="helpline-name">Domestic Violence</div>
+        <div class="helpline-number">181</div>
+        <a href="tel:181" class="btn-call">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+          Call Now
+        </a>
+      </div>
+      <div class="helpline-card">
+        <div class="helpline-card-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--rose)"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+        </div>
+        <div class="helpline-name">POCSO Helpline</div>
+        <div class="helpline-number" style="font-size:1rem">1800-121-2830</div>
+        <a href="tel:18001212830" class="btn-call">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+          Call Now
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- HOW IT WORKS -->
+  <section class="page-section" id="how">
+    <div style="text-align:center;max-width:500px;margin:0 auto">
+      <div class="section-label">How It Works</div>
+      <h2 class="section-title">Three Steps to Safety</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-title">Submit a Report</div>
+        <div class="step-desc">File anonymously or with your identity. Use voice input if you can't type. Your safety is the priority.</div>
+      </div>
+      <div class="step-arrow">→</div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-title">AI Analysis</div>
+        <div class="step-desc">Our AI instantly assesses severity, generates a summary, and checks for fraud — ensuring genuine reports get priority.</div>
+      </div>
+      <div class="step-arrow">→</div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-title">Authority Response</div>
+        <div class="step-desc">Police and NGO officers receive real-time alerts and take action. Track every update with your Report ID.</div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:3rem;display:flex;gap:1rem;justify-content:center;flex-wrap:wrap">
+      <a href="report.html" class="btn btn-primary btn-lg">Start a Report</a>
+      <a href="track.html" class="btn btn-outline btn-lg">Track My Report</a>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <!-- Col 1: About -->
+      <div class="footer-col footer-col-about">
+        <a class="nav-logo" href="index.html" style="margin-bottom: 0.5rem; display: inline-flex;">
+          <div class="nav-logo-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7l-9-5z" fill="rgba(255,107,157,0.4)" stroke="#ff6b9d" stroke-width="1.5"/>
+              <path d="M12 8v4M12 16h.01" stroke="#ff6b9d" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="nav-logo-name" style="font-size: 1.25rem;">MERS</span>
+        </a>
+        <p class="footer-desc">An AI-powered Multi-Modal Emergency Response &amp; Incident Analysis System (MERS) designed to protect and empower women and children with secure, anonymous incident reporting and real-time safe routing.</p>
+      </div>
+
+      <!-- Col 2: Navigation Links -->
+      <div class="footer-col">
+        <h4 class="footer-title">Platform</h4>
+        <ul class="footer-menu">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="index.html#rights">Know Your Rights</a></li>
+          <li><a href="report.html">Report Incident</a></li>
+          <li><a href="track.html">Track Report</a></li>
+          <li><a href="route.html">Safe Routing Map</a></li>
+        </ul>
+      </div>
+
+      <!-- Col 3: Hotlines -->
+      <div class="footer-col">
+        <h4 class="footer-title">Emergency Hotlines</h4>
+        <ul class="footer-menu">
+          <li><a href="tel:1091" class="footer-highlight">Women Helpline: 1091</a></li>
+          <li><a href="tel:112" class="footer-highlight">National Emergency: 112</a></li>
+          <li><a href="tel:100">Police Support: 100</a></li>
+          <li><a href="tel:1098">Child Helpline: 1098</a></li>
+          <li><a href="tel:181">Domestic Violence: 181</a></li>
+        </ul>
+      </div>
+
+      <!-- Col 4: Security Badges -->
+      <div class="footer-col">
+        <h4 class="footer-title">Security &amp; Trust</h4>
+        <div class="footer-badges">
+          <span class="footer-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--rose);margin-right:4px"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            Hashed IDs
+          </span>
+          <span class="footer-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--teal);margin-right:4px"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+            Zero Logging
+          </span>
+          <span class="footer-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--purple-light);margin-right:4px"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
+            Real-time Sync
+          </span>
+          <span class="footer-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold);margin-right:4px"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="15" x2="23" y2="15"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="15" x2="4" y2="15"></line></svg>
+            AI Verified
+          </span>
+        </div>
+        <p style="font-size:0.8rem;color:var(--text-muted);line-height:1.6;margin-top:0.5rem;">This platform complies with Indian Cyber Law (IT Act) and Data Protection guidelines. Your privacy is our priority.</p>
+      </div>
+    </div>
+
+    <!-- Bottom copyright bar -->
+    <div class="footer-bottom">
+      <div class="footer-copyright">
+        <span>&copy; 2026 MERS &middot; BE Project 2026</span>
+      </div>
+      <div class="footer-security-note">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px; display: inline-block; vertical-align: middle;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        <span style="vertical-align: middle;">Anonymous reporting available — your identity is always protected.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Emergency Modal -->
+  <div class="modal-backdrop" id="emergencyModal" onclick="closeEmergencyModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Emergency Helplines</h3>
+        <button class="btn-icon" onclick="closeEmergencyModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:grid;gap:0.75rem">
+          <a href="tel:112" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(239,68,68,0.2)'" onmouseout="this.style.background='rgba(239,68,68,0.1)'">
+            <span style="display:flex;align-items:center;color:#ef4444">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:#ef4444">112</div><div style="font-size:0.82rem;color:var(--text-secondary)">National Emergency</div></div>
+          </a>
+          <a href="tel:100" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(59,130,246,0.15)'" onmouseout="this.style.background='rgba(59,130,246,0.08)'">
+            <span style="display:flex;align-items:center;color:#60a5fa">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:#60a5fa">100</div><div style="font-size:0.82rem;color:var(--text-secondary)">Police</div></div>
+          </a>
+          <a href="tel:1091" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(255,107,157,0.08);border:1px solid rgba(255,107,157,0.25);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(255,107,157,0.15)'" onmouseout="this.style.background='rgba(255,107,157,0.08)'">
+            <span style="display:flex;align-items:center;color:var(--rose)">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M12 6v6l4 2"></path></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:var(--rose)">1091</div><div style="font-size:0.82rem;color:var(--text-secondary)">Women Helpline</div></div>
+          </a>
+          <a href="tel:1098" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(16,185,129,0.15)'" onmouseout="this.style.background='rgba(16,185,129,0.08)'">
+            <span style="display:flex;align-items:center;color:var(--green)">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:var(--green)">1098</div><div style="font-size:0.82rem;color:var(--text-secondary)">Child Helpline</div></div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script src="js/app.js"></script>
+  <script>
+    function toggleRight(card) { card.classList.toggle('expanded'); }
+    function toggleMobileNav() { document.getElementById('navLinks').classList.toggle('open'); }
+    function openEmergencyModal() { document.getElementById('emergencyModal').classList.add('show'); }
+    function closeEmergencyModal() { document.getElementById('emergencyModal').classList.remove('show'); }
+  </script>
+</body>
+</html>

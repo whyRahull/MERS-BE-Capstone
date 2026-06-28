@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MERS — Report an Incident</title>
+  <meta name="description" content="Report an incident anonymously or with your identity. Voice-assisted FIR-style reporting.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=1.1.0">
+</head>
+<body>
+  <nav class="nav">
+    <a class="nav-logo" href="index.html">
+      <div class="nav-logo-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7l-9-5z" fill="rgba(255,107,157,0.4)" stroke="#ff6b9d" stroke-width="1.5"/></svg>
+      </div>
+      <span class="nav-logo-name">MERS</span>
+    </a>
+
+    <div style="display:flex;align-items:center;gap:0.75rem">
+      <button class="btn-sos" onclick="openEmergencyModal()" id="sosBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        Emergency Support
+      </button>
+      <button class="nav-mobile-toggle" onclick="document.getElementById('navLinks').classList.toggle('open')" aria-label="Menu">☰</button>
+    </div>
+  </nav>
+
+  <div style="min-height:100vh;padding:80px 1.5rem 4rem;background:radial-gradient(ellipse at 20% 10%,rgba(255,107,157,0.08) 0%,transparent 50%),var(--bg)">
+    <div class="form-section">
+
+      <!-- HEADER -->
+      <div style="text-align:center;margin-bottom:2.5rem;padding-top:1rem">
+        <div class="section-label">Incident Reporting</div>
+        <h1 style="font-size:2rem;font-weight:900;letter-spacing:-0.02em;margin-bottom:0.5rem">File an Incident Report</h1>
+        <p style="color:var(--text-secondary);font-size:0.95rem">Your report is secure. AI automatically assesses severity and alerts the relevant authorities.</p>
+      </div>
+
+      <!-- STEP 1: TYPE SELECTOR -->
+      <div id="stepType">
+        <div style="margin-bottom:1.25rem;font-size:0.85rem;font-weight:600;color:var(--text-muted)">Step 1 of 2 — Choose report type</div>
+        <div class="type-selector">
+          <div class="type-card" id="typeAnon" onclick="selectType('ANONYMOUS')">
+            <div class="type-card-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--green)"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            </div>
+            <div class="type-card-name">Anonymous Report</div>
+            <div class="type-card-desc">Your identity is fully protected. No personal details stored.</div>
+            <span class="type-badge">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              Recommended for Safety
+            </span>
+          </div>
+          <div class="type-card" id="typeNonAnon" onclick="selectType('NON_ANONYMOUS')">
+            <div class="type-card-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--purple-light,#a78bfa)"><rect x="3" y="4" width="18" height="16" rx="2" ry="2"></rect><line x1="7" y1="8" x2="17" y2="8"></line><line x1="7" y1="12" x2="17" y2="12"></line><line x1="7" y1="16" x2="13" y2="16"></line></svg>
+            </div>
+            <div class="type-card-name">Non-Anonymous Report</div>
+            <div class="type-card-desc">For official FIR and legal proceedings. Your identity is verified and securely stored.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: FORM -->
+      <div id="stepForm" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:0.5rem">
+          <div style="font-size:0.85rem;font-weight:600;color:var(--text-muted)">Step 2 of 2 — Incident Details</div>
+          <div id="reportTypeBadge" style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:50px;font-size:0.75rem;font-weight:700"></div>
+        </div>
+
+        <!-- VOICE INPUT -->
+        <div class="voice-section" id="voiceSection">
+          <p style="font-size:0.85rem;font-weight:600;color:var(--purple-light,#a78bfa);display:flex;align-items:center;gap:6px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+            Voice-Assisted Reporting
+          </p>
+          <button class="btn-mic" id="micBtn" onclick="toggleRecording()" title="Click to start voice recording">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="mic-icon-svg"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+          </button>
+          <div class="mic-status" id="micStatus">Click the microphone to describe the incident by voice</div>
+          <div class="transcript-box" id="transcriptBox">Your speech will appear here...</div>
+          <div style="display:flex;gap:0.5rem">
+            <button class="btn btn-sm btn-outline" onclick="fillFromTranscript()" id="fillBtn" disabled>Fill Form from Voice</button>
+            <button class="btn btn-sm btn-outline" onclick="clearTranscript()">Clear</button>
+          </div>
+          <div id="voiceFallback" style="display:none;font-size:0.78rem;color:var(--text-muted);text-align:center;align-items:center;justify-content:center;gap:6px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            Voice input not supported in this browser. Please type your report below.
+          </div>
+        </div>
+
+        <form id="reportForm" novalidate>
+          <input type="hidden" id="reportType" value="ANONYMOUS">
+
+          <!-- Incident Info -->
+          <div class="form-group">
+            <label class="form-label" for="incidentType">Incident Type *</label>
+            <select class="form-control" id="incidentType" required>
+              <option value="">— Select incident type —</option>
+              <option value="Sexual Harassment">Sexual Harassment</option>
+              <option value="Domestic Violence">Domestic Violence</option>
+              <option value="Stalking">Stalking</option>
+              <option value="Physical Assault">Physical Assault</option>
+              <option value="Child Abuse">Child Abuse</option>
+              <option value="Eve Teasing">Eve Teasing</option>
+              <option value="Human Trafficking">Human Trafficking</option>
+              <option value="Cyber Crime">Cyber Crime</option>
+              <option value="Dowry Harassment">Dowry Harassment</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="incidentDate">Date & Time of Incident</label>
+              <input type="datetime-local" class="form-control" id="incidentDate">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="victimGender">Victim Gender</label>
+              <select class="form-control" id="victimGender">
+                <option value="">Select...</option>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Child (Female)">Child (Female)</option>
+                <option value="Child (Male)">Child (Male)</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="incidentLocation">Incident Location *</label>
+            <div style="display:flex;gap:0.5rem">
+              <input type="text" class="form-control" id="incidentLocation" placeholder="e.g. Near Gandhi Nagar Bus Stop, Mumbai" required>
+              <button type="button" class="btn btn-outline btn-sm" onclick="getLocation()" title="Use current location" style="flex-shrink:0;white-space:nowrap;display:inline-flex;align-items:center;gap:4px">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                Locate
+              </button>
+            </div>
+            <div id="locationStatus" class="form-hint"></div>
+          </div>
+          <input type="hidden" id="latitude"><input type="hidden" id="longitude">
+
+          <div class="form-group">
+            <label class="form-label" for="description">Description of Incident * <span id="charCount" style="font-weight:400;color:var(--text-muted)">(0 / 2000)</span></label>
+            <textarea class="form-control" id="description" rows="6" placeholder="Describe what happened in as much detail as you feel comfortable sharing..." required oninput="updateCharCount(this)"></textarea>
+            <div class="char-counter" id="charCountHelper">Minimum 20 characters required</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="suspectDescription">Suspect Description (Optional)</label>
+            <textarea class="form-control" id="suspectDescription" rows="3" placeholder="Physical description, clothing, vehicle, etc."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="witnessInfo">Witness Information (Optional)</label>
+            <textarea class="form-control" id="witnessInfo" rows="2" placeholder="Names, contacts, or descriptions of witnesses"></textarea>
+          </div>
+
+          <div class="form-row" style="margin-bottom:1rem">
+            <div class="form-group">
+              <label class="form-label" for="victimAge">Victim Age (Optional)</label>
+              <input type="number" class="form-control" id="victimAge" min="1" max="120" placeholder="Age">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Weapons Involved?</label>
+              <div style="display:flex;gap:0.75rem;margin-top:0.25rem">
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.88rem;color:var(--text-secondary)"><input type="radio" name="weapons" value="yes" style="accent-color:var(--rose)"> Yes</label>
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.88rem;color:var(--text-secondary)"><input type="radio" name="weapons" value="no" checked style="accent-color:var(--rose)"> No</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="phoneNumber">Verification Contact Number *</label>
+            <input type="tel" class="form-control" id="phoneNumber" placeholder="e.g. +91 7385459858" required>
+            <div class="form-hint" style="color:var(--text-muted);font-size:0.75rem;margin-top:4px;display:flex;align-items:center;gap:4px">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+              Shared with authorities to verify reports and prevent fake submissions.
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top:1.25rem;margin-bottom:1.5rem">
+            <label class="form-label" for="evidenceFiles">Attach Evidence (Images, Video, Audio, Documents) (Optional)</label>
+            <input type="file" class="form-control" id="evidenceFiles" multiple accept="image/*,video/*,audio/*,application/pdf" style="padding:0.4rem">
+            <div class="form-hint" style="color:var(--text-muted);font-size:0.75rem;margin-top:4px;display:flex;align-items:center;gap:4px">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+              Max 5 files. Up to 10MB per file.
+            </div>
+          </div>
+
+          <!-- NON-ANONYMOUS FIELDS -->
+          <div id="nonAnonFields" style="display:none">
+            <div style="padding:1rem;background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.2);border-radius:var(--radius);margin-bottom:1.25rem">
+              <p style="font-size:0.82rem;color:var(--purple-light,#a78bfa);font-weight:600">🪪 Identity Verification — Non-Anonymous Report</p>
+              <p style="font-size:0.78rem;color:var(--text-muted);margin-top:4px">Your information will be encrypted and only accessible to authorized officers. ID documents are hashed — the original number is never stored.</p>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="victimName">Victim Name *</label>
+                <input type="text" class="form-control" id="victimName" placeholder="Full name">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="victimContact">Contact Number *</label>
+                <input type="tel" class="form-control" id="victimContact" placeholder="+91 XXXXXXXXXX">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="idType">ID Proof Type</label>
+                <select class="form-control" id="idType">
+                  <option value="">Select...</option>
+                  <option value="Aadhaar">Aadhaar Card</option>
+                  <option value="PAN">PAN Card</option>
+                  <option value="Passport">Passport</option>
+                  <option value="Voter ID">Voter ID</option>
+                  <option value="Driving License">Driving License</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="idNumber">ID Number</label>
+                <input type="text" class="form-control" id="idNumber" placeholder="Will be hashed before storage">
+              </div>
+            </div>
+            <label class="form-check" style="margin-bottom:1.25rem">
+              <input type="checkbox" id="consentCheck">
+              <span class="form-check-label">I consent to MERS storing my identity details securely for the purpose of this report and subsequent legal proceedings.</span>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:0.5rem" id="submitBtn">
+            <span id="submitBtnText" style="display:inline-flex;align-items:center;gap:6px">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              Submit Report
+            </span>
+          </button>
+          <div id="submitError" class="error-state" style="display:none;margin-top:1rem"></div>
+        </form>
+
+        <!-- PRIVACY NOTICE -->
+        <div class="privacy-box">
+          <h4 style="display:flex;align-items:center;gap:6px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            Privacy & Data Protection
+          </h4>
+          <p><strong>Anonymous reports:</strong> Zero identity information is stored. Your report has no link to you.<br>
+          <strong>Non-anonymous reports:</strong> ID numbers are hashed (SHA-256) before storage — the original is never saved. Data is encrypted and accessible only to authorized officers.<br>
+          <strong>All reports:</strong> Submitted over HTTPS, stored in encrypted PostgreSQL, access-controlled by JWT with RBAC.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUCCESS MODAL -->
+  <div class="modal-backdrop" id="successModal">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header" style="border-bottom:none;padding-bottom:0;justify-content:center">
+        <h3 class="modal-title" style="display:inline-flex;align-items:center;gap:8px;color:var(--green)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+          Report Submitted Successfully
+        </h3>
+      </div>
+      <div class="modal-body confirm-box">
+        <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:0.5rem">Your report has been successfully filed. Save your Report ID to track its status:</p>
+        <div class="confirm-id" id="successReportId">—</div>
+        <button class="confirm-copy-btn" onclick="copyReportId()" style="display:inline-flex;align-items:center;gap:6px;justify-content:center;margin:0 auto">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          Copy ID
+        </button>
+        <div style="margin-top:1rem;padding:0.85rem;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:10px">
+          <p style="font-size:0.8rem;color:var(--text-secondary)">Severity assessed: <strong id="successSeverity" style="color:var(--rose)">—</strong></p>
+          <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:4px">Relevant authorities have been notified.</p>
+        </div>
+        <div style="display:flex;gap:0.75rem;justify-content:center;margin-top:1.5rem;flex-wrap:wrap">
+          <a href="track.html" class="btn btn-primary" id="trackLink" style="display:inline-flex;align-items:center;gap:6px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            Track My Report
+          </a>
+          <a href="index.html" class="btn btn-outline">Return Home</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Emergency Modal -->
+  <div class="modal-backdrop" id="emergencyModal" onclick="closeEmergencyModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Emergency Helplines</h3>
+        <button class="btn-icon" onclick="closeEmergencyModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:grid;gap:0.75rem">
+          <a href="tel:112" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(239,68,68,0.2)'" onmouseout="this.style.background='rgba(239,68,68,0.1)'">
+            <span style="display:flex;align-items:center;color:#ef4444">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:#ef4444">112</div><div style="font-size:0.82rem;color:var(--text-secondary)">National Emergency</div></div>
+          </a>
+          <a href="tel:100" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(59,130,246,0.15)'" onmouseout="this.style.background='rgba(59,130,246,0.08)'">
+            <span style="display:flex;align-items:center;color:#60a5fa">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:#60a5fa">100</div><div style="font-size:0.82rem;color:var(--text-secondary)">Police</div></div>
+          </a>
+          <a href="tel:1091" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(255,107,157,0.08);border:1px solid rgba(255,107,157,0.25);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(255,107,157,0.15)'" onmouseout="this.style.background='rgba(255,107,157,0.08)'">
+            <span style="display:flex;align-items:center;color:var(--rose)">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M12 6v6l4 2"></path></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:var(--rose)">1091</div><div style="font-size:0.82rem;color:var(--text-secondary)">Women Helpline</div></div>
+          </a>
+          <a href="tel:1098" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(16,185,129,0.15)'" onmouseout="this.style.background='rgba(16,185,129,0.08)'">
+            <span style="display:flex;align-items:center;color:var(--green)">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:var(--green)">1098</div><div style="font-size:0.82rem;color:var(--text-secondary)">Child Helpline</div></div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <!-- Col 1: About -->
+      <div class="footer-col footer-col-about">
+        <a class="nav-logo" href="index.html" style="margin-bottom: 0.5rem; display: inline-flex;">
+          <div class="nav-logo-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7l-9-5z" fill="rgba(255,107,157,0.4)" stroke="#ff6b9d" stroke-width="1.5"/>
+              <path d="M12 8v4M12 16h.01" stroke="#ff6b9d" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="nav-logo-name" style="font-size: 1.25rem;">MERS</span>
+        </a>
+        <p class="footer-desc">Multi-Modal Emergency Response &amp; Incident Analysis System — Secure, anonymous incident reporting powered by AI.</p>
+      </div>
+      <!-- Col 2: Navigation -->
+      <div class="footer-col">
+        <h4 class="footer-title">Platform</h4>
+        <ul class="footer-menu">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="index.html#rights">Know Your Rights</a></li>
+          <li><a href="report.html">Report Incident</a></li>
+          <li><a href="track.html">Track Report</a></li>
+          <li><a href="route.html">Safe Routing</a></li>
+        </ul>
+      </div>
+      <!-- Col 3: Hotlines -->
+      <div class="footer-col">
+        <h4 class="footer-title">Emergency Hotlines</h4>
+        <ul class="footer-menu">
+          <li><a href="tel:1091" class="footer-highlight">Women Helpline: 1091</a></li>
+          <li><a href="tel:112" class="footer-highlight">National Emergency: 112</a></li>
+          <li><a href="tel:100">Police: 100</a></li>
+          <li><a href="tel:1098">Child Helpline: 1098</a></li>
+          <li><a href="tel:181">Domestic Violence: 181</a></li>
+        </ul>
+      </div>
+      <!-- Col 4: Security -->
+      <div class="footer-col">
+        <h4 class="footer-title">Security &amp; Trust</h4>
+        <div class="footer-badges">
+          <span class="footer-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--rose);margin-right:4px"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            Hashed IDs
+          </span>
+          <span class="footer-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--teal);margin-right:4px"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+            Zero Logging
+          </span>
+          <span class="footer-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold);margin-right:4px"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="15" x2="23" y2="15"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="15" x2="4" y2="15"></line></svg>
+            AI Verified
+          </span>
+        </div>
+        <p style="font-size:0.8rem;color:var(--text-muted);line-height:1.6;margin-top:0.5rem;">Anonymous reporting is fully protected. No personal data is stored without consent.</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-copyright"><span>&copy; 2026 MERS &middot; BE Project 2026</span></div>
+      <div class="footer-security-note">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        <span>Anonymous reporting available — your identity is always protected.</span>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script src="js/app.js"></script>
+  <script>
+    let currentReportType = 'ANONYMOUS';
+    let recognizer = null;
+    let recording = false;
+    let transcript = '';
+    let reportIdSaved = '';
+
+    // ---- VOICE ----
+    function initVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { document.getElementById('voiceFallback').style.display = 'block'; document.getElementById('micBtn').disabled = true; return; }
+      recognizer = new SR();
+      recognizer.continuous = true;
+      recognizer.interimResults = true;
+      recognizer.lang = 'en-IN';
+      recognizer.onresult = (e) => {
+        let interim = '', final = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) final += e.results[i][0].transcript;
+          else interim += e.results[i][0].transcript;
+        }
+        transcript += final;
+        document.getElementById('transcriptBox').textContent = transcript + (interim ? '... ' + interim : '');
+        if (transcript.length > 5) document.getElementById('fillBtn').disabled = false;
+      };
+      recognizer.onerror = (e) => { stopRecording(); showToast('Voice Error', e.error, 'error'); };
+      recognizer.onend = () => { if (recording) { recognizer.start(); } };
+    }
+
+    function toggleRecording() {
+      if (!recognizer) { showToast('Not Supported', 'Voice input unavailable in this browser', 'warning'); return; }
+      recording ? stopRecording() : startRecording();
+    }
+
+    const MIC_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="mic-icon-svg"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>`;
+    const STOP_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect></svg>`;
+
+    function startRecording() {
+      recording = true;
+      transcript = '';
+      document.getElementById('transcriptBox').textContent = 'Listening...';
+      document.getElementById('micBtn').classList.add('recording');
+      document.getElementById('micBtn').innerHTML = STOP_SVG;
+      document.getElementById('micStatus').innerHTML = '<span class="recording-dot"></span> Recording... speak clearly';
+      document.getElementById('micStatus').classList.add('listening');
+      recognizer.start();
+    }
+
+    function stopRecording() {
+      recording = false;
+      document.getElementById('micBtn').classList.remove('recording');
+      document.getElementById('micBtn').innerHTML = MIC_SVG;
+      document.getElementById('micStatus').textContent = 'Recording stopped. Review transcript above.';
+      document.getElementById('micStatus').classList.remove('listening');
+      try { recognizer.stop(); } catch(e) {}
+    }
+
+    function clearTranscript() {
+      transcript = '';
+      document.getElementById('transcriptBox').textContent = 'Your speech will appear here...';
+      document.getElementById('fillBtn').disabled = true;
+    }
+
+    function fillFromTranscript() {
+      if (!transcript.trim()) return;
+      const desc = document.getElementById('description');
+      desc.value = transcript.trim();
+      updateCharCount(desc);
+      // Simple keyword detection for location
+      const locMatch = transcript.match(/(?:near|at|in|beside|outside)\s+([A-Za-z0-9\s,]+?)(?:\.|,|$)/i);
+      if (locMatch && !document.getElementById('incidentLocation').value) {
+        document.getElementById('incidentLocation').value = locMatch[1].trim();
+      }
+      showToast('Form Filled', 'Description filled from voice input', 'success');
+    }
+
+    // ---- TYPE SELECTION ----
+    function selectType(type) {
+      currentReportType = type;
+      document.getElementById('reportType').value = type;
+      document.getElementById('typeAnon').classList.toggle('selected', type === 'ANONYMOUS');
+      document.getElementById('typeNonAnon').classList.toggle('selected', type === 'NON_ANONYMOUS');
+      document.getElementById('nonAnonFields').style.display = type === 'NON_ANONYMOUS' ? 'block' : 'none';
+      const badge = document.getElementById('reportTypeBadge');
+      if (type === 'ANONYMOUS') {
+        badge.textContent = '🔒 Anonymous Report';
+        badge.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:50px;font-size:0.75rem;font-weight:700;background:rgba(16,185,129,0.12);color:#10b981;border:1px solid rgba(16,185,129,0.3)';
+      } else {
+        badge.textContent = '🪪 Non-Anonymous Report';
+        badge.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:50px;font-size:0.75rem;font-weight:700;background:rgba(139,92,246,0.12);color:#a78bfa;border:1px solid rgba(139,92,246,0.3)';
+      }
+      document.getElementById('stepType').style.display = 'none';
+      document.getElementById('stepForm').style.display = 'block';
+      window.scrollTo({ top: 80, behavior: 'smooth' });
+    }
+
+    // ---- LOCATION ----
+    function getLocation() {
+      const el = document.getElementById('locationStatus');
+      el.textContent = '📍 Detecting location...';
+      if (!navigator.geolocation) { el.textContent = '⚠️ Geolocation not supported.'; return; }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          document.getElementById('latitude').value = pos.coords.latitude;
+          document.getElementById('longitude').value = pos.coords.longitude;
+          el.textContent = `✅ Location detected: ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
+          if (!document.getElementById('incidentLocation').value) {
+            document.getElementById('incidentLocation').value = `GPS: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+          }
+        },
+        () => { el.textContent = '⚠️ Could not detect location. Please enter manually.'; }
+      );
+    }
+
+    // ---- CHAR COUNTER ----
+    function updateCharCount(el) {
+      const len = el.value.length;
+      document.getElementById('charCount').textContent = `(${len} / 2000)`;
+      const helper = document.getElementById('charCountHelper');
+      if (len < 20) { helper.textContent = `Minimum 20 characters required (${20-len} more needed)`; helper.style.color = 'var(--rose)'; }
+      else { helper.textContent = 'Good'; helper.style.color = 'var(--green)'; }
+    }
+
+    // ---- SUBMIT ----
+    document.getElementById('reportForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const type = document.getElementById('reportType').value;
+      const incident_type = document.getElementById('incidentType').value;
+      const description = document.getElementById('description').value.trim();
+      const incident_location = document.getElementById('incidentLocation').value.trim();
+      const incident_date = document.getElementById('incidentDate').value;
+      const latitude = document.getElementById('latitude').value || null;
+      const longitude = document.getElementById('longitude').value || null;
+      const victim_age = document.getElementById('victimAge').value || null;
+      const victim_gender = document.getElementById('victimGender').value || null;
+      const suspect_description = document.getElementById('suspectDescription').value.trim() || null;
+      const witness_info = document.getElementById('witnessInfo').value.trim() || null;
+      const weapons = document.querySelector('input[name="weapons"]:checked')?.value === 'yes';
+      const phone_number = document.getElementById('phoneNumber').value.trim();
+      const errEl = document.getElementById('submitError');
+      errEl.style.display = 'none';
+
+      if (!incident_type) { showError('Please select an incident type.'); return; }
+      if (!description || description.length < 20) { showError('Please describe the incident (minimum 20 characters).'); return; }
+      if (!incident_location) { showError('Please provide the incident location.'); return; }
+      if (!phone_number) { showError('Please provide a verification contact phone number.'); return; }
+
+      setLoading(true);
+
+      // Handle file uploads first if files are selected
+      const fileInput = document.getElementById('evidenceFiles');
+      let evidence_files = [];
+      if (fileInput && fileInput.files.length > 0) {
+        if (fileInput.files.length > 5) { showError('You can attach a maximum of 5 evidence files.'); setLoading(false); return; }
+        try {
+          const formData = new FormData();
+          for (let i = 0; i < fileInput.files.length; i++) {
+            formData.append('evidences', fileInput.files[i]);
+          }
+          const uploadRes = await fetch(`${BASE_URL}/api/reports/upload`, {
+            method: 'POST',
+            body: formData
+          });
+          const uploadData = await uploadRes.json();
+          if (!uploadRes.ok) throw new Error(uploadData.error || 'Failed to upload evidence.');
+          evidence_files = uploadData.files;
+        } catch (uploadErr) {
+          showError('Evidence upload failed: ' + uploadErr.message);
+          setLoading(false);
+          return;
+        }
+      }
+
+      const body = { 
+        report_type: type, 
+        incident_type, 
+        description, 
+        incident_location, 
+        incident_date: incident_date || null, 
+        latitude, 
+        longitude, 
+        victim_age: victim_age ? parseInt(victim_age) : null, 
+        victim_gender, 
+        suspect_description, 
+        witness_info, 
+        weapons_involved: weapons, 
+        voice_input: transcript.length > 0,
+        phone_number,
+        evidence_files
+      };
+
+      if (type === 'NON_ANONYMOUS') {
+        if (!document.getElementById('consentCheck').checked) { showError('Please provide consent to store your identity.'); setLoading(false); return; }
+        body.victim_name = document.getElementById('victimName').value.trim();
+        body.victim_contact = document.getElementById('victimContact').value.trim() || phone_number;
+        body.id_type = document.getElementById('idType').value;
+        body.id_number = document.getElementById('idNumber').value.trim();
+        if (!body.victim_name) { showError('Please enter the victim name.'); setLoading(false); return; }
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/api/reports/submit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || data.error || 'Submission failed');
+        reportIdSaved = data.report_id;
+        document.getElementById('successReportId').textContent = data.report_id;
+        document.getElementById('successSeverity').textContent = data.severity || 'Assessed';
+        document.getElementById('trackLink').href = `track.html?id=${data.report_id}`;
+        document.getElementById('successModal').classList.add('show');
+      } catch(err) {
+        showError(err.message || 'Could not submit report. Please ensure the server is running.');
+      }
+      setLoading(false);
+    });
+
+    function showError(msg) {
+      const el = document.getElementById('submitError');
+      el.innerHTML = `
+        <div style="display:flex;align-items:flex-start;gap:8px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+          <div>${msg}</div>
+        </div>
+      `;
+      el.style.display = 'block';
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function setLoading(loading) {
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = loading;
+      document.getElementById('submitBtnText').innerHTML = loading ? 
+        '<span class="btn-spinner"></span> Submitting...' : 
+        `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg> Submit Report`;
+    }
+
+    function openEmergencyModal() { document.getElementById('emergencyModal').classList.add('show'); }
+    function closeEmergencyModal() { document.getElementById('emergencyModal').classList.remove('show'); }
+
+    function copyReportId() {
+      navigator.clipboard.writeText(reportIdSaved).then(() => showToast('Copied!', 'Report ID copied to clipboard', 'success'));
+    }
+
+    document.addEventListener('DOMContentLoaded', initVoice);
+  </script>
+</body>
+</html>

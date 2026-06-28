@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MERS — Track Your Report</title>
+  <meta name="description" content="Track your MERS incident report status in real-time using your Report ID.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=1.1.0">
+  <style>
+    @media print {
+      .nav, footer, .btn-sos, .nav-mobile-toggle, .track-input-section { display: none !important; }
+      body { background: white; color: black; }
+      .track-result { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <a class="nav-logo" href="index.html">
+      <div class="nav-logo-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7l-9-5z" fill="rgba(255,107,157,0.4)" stroke="#ff6b9d" stroke-width="1.5"/></svg>
+      </div>
+      <span class="nav-logo-name">MERS</span>
+    </a>
+
+    <div style="display:flex;align-items:center;gap:0.75rem">
+      <button class="btn-sos" onclick="openEmergencyModal()" id="sosBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        Emergency Support
+      </button>
+      <button class="nav-mobile-toggle" onclick="document.getElementById('navLinks').classList.toggle('open')" aria-label="Menu">☰</button>
+    </div>
+  </nav>
+
+  <div style="min-height:100vh;padding:80px 1.5rem 4rem;background:radial-gradient(ellipse at 80% 10%,rgba(139,92,246,0.08) 0%,transparent 50%),var(--bg)">
+
+    <!-- PAGE HEADER -->
+    <div style="text-align:center;padding-top:2.5rem;margin-bottom:3rem;">
+      <div class="hero-badge" style="margin-bottom:1.5rem;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px"><path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7l-9-5z"/></svg>
+        Report Tracking System
+      </div>
+      <h1 style="font-size:clamp(2rem,5vw,3.2rem);font-weight:900;letter-spacing:-0.03em;margin-bottom:1rem;background:linear-gradient(135deg,#ffffff 0%,#ffeef3 40%,var(--rose) 75%,var(--purple) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Track Your Report</h1>
+      <p style="color:var(--text-secondary);font-size:1rem;max-width:520px;margin:0 auto;">Enter your secure Report ID to get real-time status updates and authority dispatch information.</p>
+    </div>
+
+    <!-- TRACK INPUT -->
+    <div class="track-input-section">
+      <div style="text-align:center;padding-top:2rem;margin-bottom:2rem">
+        <div class="section-label">Report Tracking</div>
+        <h1 style="font-size:2rem;font-weight:900;letter-spacing:-0.02em;margin-bottom:0.5rem">Track Your Report</h1>
+        <p style="color:var(--text-secondary);font-size:0.9rem">Enter your Report ID to see the current status and history</p>
+      </div>
+      <div class="track-input-wrap">
+        <input type="text" class="form-control track-id-input" id="trackIdInput" placeholder="CV-YYYYMMDD-XXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" onkeydown="if(event.key==='Enter')trackReport()">
+        <button class="btn btn-primary" onclick="trackReport()" id="trackBtn" style="flex-shrink:0">
+          <span id="trackBtnText" style="display:inline-flex;align-items:center;gap:6px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            Track
+          </span>
+        </button>
+      </div>
+      <p class="form-hint" style="text-align:center;margin-top:0.75rem">Format: <code style="color:var(--purple-light,#a78bfa)">CV-YYYYMMDD-XXXXXX</code> · Example: <code>CV-20260618-482910</code></p>
+    </div>
+
+    <!-- RESULT -->
+    <div class="track-result" id="trackResult" style="display:none">
+
+      <!-- Status Hero -->
+      <div class="card status-hero" id="statusHeroCard">
+        <div style="font-size:0.75rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em">Report ID</div>
+        <div style="font-size:1.4rem;font-weight:900;letter-spacing:0.04em;color:var(--rose);margin-top:4px" id="displayReportId">—</div>
+        <div id="displayStatusBadge" style="margin:0.75rem 0"></div>
+        <div style="display:flex;justify-content:center;gap:1.5rem;flex-wrap:wrap;margin-top:0.75rem;font-size:0.82rem;color:var(--text-secondary)">
+          <span style="display:inline-flex;align-items:center;gap:4px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            <span id="displayIncidentType">—</span>
+          </span>
+          <span style="display:inline-flex;align-items:center;gap:4px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span id="displayDate">—</span>
+          </span>
+          <span style="display:inline-flex;align-items:center;gap:4px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            Severity: <span id="displaySeverity" style="font-weight:700">—</span>
+          </span>
+        </div>
+        <div style="margin-top:1rem;font-size:0.75rem;color:var(--text-muted)">Last updated: <span id="displayLastUpdated">—</span></div>
+        <div style="margin-top:1rem;display:flex;gap:0.5rem;justify-content:center">
+          <button class="btn btn-sm btn-outline" onclick="window.print()" style="display:inline-flex;align-items:center;gap:4px">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+            Print
+          </button>
+          <button class="btn btn-sm btn-outline" onclick="trackReport()" style="display:inline-flex;align-items:center;gap:4px">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <!-- Timeline -->
+      <div class="card" style="margin-top:1.25rem">
+        <div class="card-header">
+          <h3 class="card-title" style="display:inline-flex;align-items:center;gap:6px">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            Status Timeline
+          </h3>
+        </div>
+        <div class="timeline-track" id="timelineTrack"></div>
+      </div>
+
+      <!-- Status Meanings -->
+      <div class="card" style="margin-top:1.25rem;background:rgba(139,92,246,0.04)">
+        <div class="card-header">
+          <h3 class="card-title" style="font-size:0.88rem;display:inline-flex;align-items:center;gap:6px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            What Each Status Means
+          </h3>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0.75rem">
+          <div><span style="font-weight:700;font-size:0.82rem;display:inline-flex;align-items:center;gap:6px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--purple)"></span>Submitted</span><p style="font-size:0.78rem;color:var(--text-muted);margin-top:2px">Your report has been received and logged in our system.</p></div>
+          <div><span style="font-weight:700;font-size:0.82rem;display:inline-flex;align-items:center;gap:6px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--teal)"></span>Verified</span><p style="font-size:0.78rem;color:var(--text-muted);margin-top:2px">The report has been verified as genuine by our system.</p></div>
+          <div><span style="font-weight:700;font-size:0.82rem;display:inline-flex;align-items:center;gap:6px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold)"></span>Under Review</span><p style="font-size:0.78rem;color:var(--text-muted);margin-top:2px">An officer is reviewing your case.</p></div>
+          <div><span style="font-weight:700;font-size:0.82rem;display:inline-flex;align-items:center;gap:6px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--purple-light,#a78bfa)"></span>Assigned</span><p style="font-size:0.78rem;color:var(--text-muted);margin-top:2px">Your case has been assigned to a specific officer or NGO.</p></div>
+          <div><span style="font-weight:700;font-size:0.82rem;display:inline-flex;align-items:center;gap:6px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#3b82f6"></span>Dispatched</span><p style="font-size:0.78rem;color:var(--text-muted);margin-top:2px">Personnel have been dispatched to address the incident.</p></div>
+          <div><span style="font-weight:700;font-size:0.82rem;display:inline-flex;align-items:center;gap:6px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green)"></span>Resolved</span><p style="font-size:0.78rem;color:var(--text-muted);margin-top:2px">The incident has been addressed and resolved.</p></div>
+          <div><span style="font-weight:700;font-size:0.82rem;display:inline-flex;align-items:center;gap:6px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#94a3b8"></span>Closed</span><p style="font-size:0.78rem;color:var(--text-muted);margin-top:2px">The case has been formally closed.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOT FOUND -->
+    <div id="notFound" style="display:none;text-align:center;max-width:480px;margin:2rem auto">
+      <div class="card">
+        <div style="margin-bottom:1.25rem;color:var(--text-muted);display:flex;justify-content:center">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+        </div>
+        <h3 style="font-weight:800;margin-bottom:0.5rem">Report Not Found</h3>
+        <p style="color:var(--text-secondary);font-size:0.88rem;margin-bottom:1.5rem">No report was found with ID <strong id="notFoundId" style="color:var(--rose)">—</strong>. Please double-check the ID.</p>
+        <div style="text-align:left;background:rgba(255,255,255,0.03);border-radius:10px;padding:1rem;font-size:0.82rem;color:var(--text-muted)">
+          <p style="margin-bottom:6px"><strong>Tips:</strong></p>
+          <p>• Check the format: <code>CV-YYYYMMDD-XXXXXX</code></p>
+          <p>• IDs are case-sensitive. Use uppercase letters.</p>
+          <p>• The report may take a few minutes to appear after submission.</p>
+        </div>
+        <div style="margin-top:1.5rem;display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap">
+          <a href="report.html" class="btn btn-primary">File a New Report</a>
+          <a href="index.html" class="btn btn-outline">Return Home</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <!-- Col 1: About -->
+      <div class="footer-col footer-col-about">
+        <a class="nav-logo" href="index.html" style="margin-bottom: 0.5rem; display: inline-flex;">
+          <div class="nav-logo-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7l-9-5z" fill="rgba(255,107,157,0.4)" stroke="#ff6b9d" stroke-width="1.5"/>
+              <path d="M12 8v4M12 16h.01" stroke="#ff6b9d" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="nav-logo-name" style="font-size: 1.25rem;">MERS</span>
+        </a>
+        <p class="footer-desc">Multi-Modal Emergency Response &amp; Incident Analysis System — Real-time authority dispatch and report tracking.</p>
+      </div>
+      <!-- Col 2: Navigation -->
+      <div class="footer-col">
+        <h4 class="footer-title">Platform</h4>
+        <ul class="footer-menu">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="report.html">Report Incident</a></li>
+          <li><a href="track.html">Track Report</a></li>
+          <li><a href="route.html">Safe Routing</a></li>
+        </ul>
+      </div>
+      <!-- Col 3: Hotlines -->
+      <div class="footer-col">
+        <h4 class="footer-title">Emergency Hotlines</h4>
+        <ul class="footer-menu">
+          <li><a href="tel:1091" class="footer-highlight">Women Helpline: 1091</a></li>
+          <li><a href="tel:112" class="footer-highlight">National Emergency: 112</a></li>
+          <li><a href="tel:100">Police: 100</a></li>
+          <li><a href="tel:1098">Child Helpline: 1098</a></li>
+        </ul>
+      </div>
+      <!-- Col 4: Security -->
+      <div class="footer-col">
+        <h4 class="footer-title">Security &amp; Trust</h4>
+        <div class="footer-badges">
+          <span class="footer-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--rose);margin-right:4px"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            Hashed IDs
+          </span>
+          <span class="footer-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--teal);margin-right:4px"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+            Zero Logging
+          </span>
+          <span class="footer-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--purple-light);margin-right:4px"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
+            Real-time
+          </span>
+          <span class="footer-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--gold);margin-right:4px"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="15" x2="23" y2="15"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="15" x2="4" y2="15"></line></svg>
+            AI Verified
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-copyright"><span>&copy; 2026 MERS &middot; BE Project 2026</span></div>
+      <div class="footer-security-note">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        <span>Anonymous reporting available — your identity is always protected.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Emergency Modal -->
+  <div class="modal-backdrop" id="emergencyModal" onclick="closeEmergencyModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Emergency Helplines</h3>
+        <button class="btn-icon" onclick="closeEmergencyModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:grid;gap:0.75rem">
+          <a href="tel:112" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(239,68,68,0.2)'" onmouseout="this.style.background='rgba(239,68,68,0.1)'">
+            <span style="display:flex;align-items:center;color:#ef4444">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:#ef4444">112</div><div style="font-size:0.82rem;color:var(--text-secondary)">National Emergency</div></div>
+          </a>
+          <a href="tel:100" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(59,130,246,0.15)'" onmouseout="this.style.background='rgba(59,130,246,0.08)'">
+            <span style="display:flex;align-items:center;color:#60a5fa">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:#60a5fa">100</div><div style="font-size:0.82rem;color:var(--text-secondary)">Police</div></div>
+          </a>
+          <a href="tel:1091" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(255,107,157,0.08);border:1px solid rgba(255,107,157,0.25);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(255,107,157,0.15)'" onmouseout="this.style.background='rgba(255,107,157,0.08)'">
+            <span style="display:flex;align-items:center;color:var(--rose)">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M12 6v6l4 2"></path></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:var(--rose)">1091</div><div style="font-size:0.82rem;color:var(--text-secondary)">Women Helpline</div></div>
+          </a>
+          <a href="tel:1098" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(16,185,129,0.15)'" onmouseout="this.style.background='rgba(16,185,129,0.08)'">
+            <span style="display:flex;align-items:center;color:var(--green)">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:var(--green)">1098</div><div style="font-size:0.82rem;color:var(--text-secondary)">Child Helpline</div></div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script src="js/app.js"></script>
+  <script>
+    const ALL_STATUSES = ['Submitted','Verified','Under Review','Assigned','Dispatched','Resolved','Closed'];
+
+    // Auto-load from URL param
+    document.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id');
+      if (id) { document.getElementById('trackIdInput').value = id; trackReport(); }
+    });
+
+    async function trackReport() {
+      const input = document.getElementById('trackIdInput').value.trim().toUpperCase();
+      if (!input) { showToast('Enter a Report ID', '', 'warning'); return; }
+      document.getElementById('trackResult').style.display = 'none';
+      document.getElementById('notFound').style.display = 'none';
+      const btn = document.getElementById('trackBtn');
+      btn.disabled = true;
+      document.getElementById('trackBtnText').innerHTML = '<span class="btn-spinner"></span>';
+      try {
+        const res = await fetch(`${BASE_URL}/api/track/${encodeURIComponent(input)}`);
+        const data = await res.json();
+        if (!res.ok || !data.success || !data.tracking) throw new Error('Not found');
+        displayResult(data.tracking);
+      } catch(e) {
+        document.getElementById('notFoundId').textContent = input;
+        document.getElementById('notFound').style.display = 'block';
+      }
+      btn.disabled = false;
+      document.getElementById('trackBtnText').innerHTML = `
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        Track
+      `;
+    }
+
+    function displayResult(data) {
+      document.getElementById('displayReportId').textContent = data.report_id;
+      document.getElementById('displayIncidentType').textContent = data.incident_type || 'General Incident';
+      document.getElementById('displayDate').textContent = data.created_at ? new Date(data.created_at).toLocaleDateString('en-IN', { year:'numeric', month:'short', day:'numeric' }) : 'N/A';
+      document.getElementById('displaySeverity').textContent = data.severity || 'Pending';
+      document.getElementById('displaySeverity').style.color = data.severity === 'High' ? '#ef4444' : data.severity === 'Medium' ? '#f59e0b' : '#10b981';
+      document.getElementById('displayLastUpdated').textContent = data.updated_at ? new Date(data.updated_at).toLocaleString('en-IN') : 'N/A';
+
+      const statusColors = { Submitted:'var(--purple)', Verified:'var(--teal)', 'Under Review':'var(--gold)', Assigned:'var(--purple-light,#a78bfa)', Dispatched:'#3b82f6', Resolved:'var(--green)', Closed:'#94a3b8' };
+      const color = statusColors[data.status] || 'var(--rose)';
+      document.getElementById('displayStatusBadge').innerHTML = `<span class="status-badge-lg" style="background:${color}20;border:1px solid ${color}50;color:${color}">${data.status}</span>`;
+
+      buildTimeline(data.status, data.status_history || []);
+      document.getElementById('trackResult').style.display = 'block';
+      document.getElementById('trackResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function buildTimeline(currentStatus, history) {
+      const historyMap = {};
+      history.forEach(h => { if (!historyMap[h.status]) historyMap[h.status] = h; });
+      const currentIdx = ALL_STATUSES.indexOf(currentStatus);
+      const track = document.getElementById('timelineTrack');
+      track.innerHTML = ALL_STATUSES.map((status, idx) => {
+        const isDone = idx < currentIdx;
+        const isCurrent = idx === currentIdx;
+        const dotClass = isDone ? 'done' : isCurrent ? 'current' : '';
+        const labelClass = isDone ? 'done' : isCurrent ? 'current' : 'future';
+        const histEntry = historyMap[status];
+        const timeStr = histEntry ? new Date(histEntry.created_at).toLocaleString('en-IN', { year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }) : '';
+        const notes = histEntry?.notes || '';
+        const isLast = idx === ALL_STATUSES.length - 1;
+        return `<div class="tl-step">
+          <div class="tl-left">
+            <div class="tl-dot ${dotClass}"></div>
+            ${!isLast ? `<div class="tl-line ${isDone ? 'done' : ''}"></div>` : ''}
+          </div>
+          <div class="tl-body">
+            <div class="tl-status ${labelClass}">${status}</div>
+            ${timeStr ? `<div class="tl-time" style="display:inline-flex;align-items:center;gap:4px"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>${timeStr}</div>` : (isCurrent ? '<div class="tl-time" style="color:var(--rose)">Current Status</div>' : '')}
+            ${notes ? `<div class="tl-notes">${notes}</div>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function openEmergencyModal() { document.getElementById('emergencyModal').classList.add('show'); }
+    function closeEmergencyModal() { document.getElementById('emergencyModal').classList.remove('show'); }
+  </script>
+</body>
+</html>

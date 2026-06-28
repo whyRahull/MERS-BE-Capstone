@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MERS — Live Safe Routing</title>
+  <meta name="description" content="Calculate and walk the safest route using camera coverage, illumination, and police presence in Shivaji Nagar, Pune.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <link rel="stylesheet" href="css/style.css?v=1.1.0">
+  <style>
+    /* Clean up navigation style for map compatibility */
+    body {
+      overflow: hidden;
+    }
+    .route-warning-item {
+      color: var(--red) !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- NAV -->
+  <nav class="nav" id="mainNav">
+    <a class="nav-logo" href="index.html">
+      <div class="nav-logo-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7l-9-5z" fill="rgba(255,107,157,0.4)" stroke="#ff6b9d" stroke-width="1.5"/>
+          <path d="M12 8v4M12 16h.01" stroke="#ff6b9d" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="nav-logo-name">MERS</span>
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a class="nav-link" href="index.html">Home</a>
+      <a class="nav-link" href="index.html#rights">Know Your Rights</a>
+      <a class="nav-link" href="report.html">Report</a>
+      <a class="nav-link" href="track.html">Track Report</a>
+      <a class="nav-link active" href="route.html">Safe Routing</a>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.75rem">
+      <button class="btn-sos" onclick="openEmergencyModal()" id="sosBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        Emergency Support
+      </button>
+      <button class="nav-mobile-toggle" onclick="document.getElementById('navLinks').classList.toggle('open')" aria-label="Menu">☰</button>
+    </div>
+  </nav>
+
+  <!-- MAIN ROUTING DASHBOARD -->
+  <div class="routing-container">
+    <!-- SIDEBAR PANEL -->
+    <aside class="routing-sidebar">
+      <div class="routing-title-wrap">
+        <h2 class="section-title" style="font-size:1.5rem;margin-bottom:0px">Live Safe Routing</h2>
+        <p class="routing-subtitle">AI-Optimized navigation passing active CCTV, police stations, and lighted corridors.</p>
+      </div>
+
+      <!-- INPUT FORM -->
+      <div class="routing-form-group">
+        <label for="startLocation">Starting Point</label>
+        <div class="location-input-container">
+          <select id="startLocation" class="form-control" style="width:100%" onchange="calculateRoutes()">
+            <option value="model_colony" selected>Model Colony Crossing</option>
+            <option value="fc_road_mid">FC Road (Fergusson Gate)</option>
+            <option value="metro">Shivaji Nagar Metro Station</option>
+            <option value="simla_chowk">Simla Office Chowk</option>
+            <option value="agri_college">Agricultural College Chowk</option>
+            <option value="deccan">Deccan Gymkhana Hub</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="routing-form-group">
+        <label for="destLocation">Destination</label>
+        <div class="location-input-container">
+          <select id="destLocation" class="form-control" style="width:100%" onchange="calculateRoutes()">
+            <option value="metro" selected>Shivaji Nagar Metro Station</option>
+            <option value="sancheti">Sancheti Hospital</option>
+            <option value="police_station">Shivaji Nagar Police Station</option>
+            <option value="fc_road_mid">FC Road (Fergusson Gate)</option>
+            <option value="jm_road_mid">JM Road walking corridor</option>
+            <option value="goodluck_chowk">Goodluck Chowk (FC Road)</option>
+            <option value="deccan">Deccan Gymkhana Hub</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- COMPARE PANEL -->
+      <div style="margin-top:0.5rem">
+        <label class="form-label" style="font-size:0.8rem;font-weight:600;text-transform:uppercase;color:var(--text-secondary)">Available Routes</label>
+        <div class="routing-comparison-panel">
+          <!-- SAFEST CARD -->
+          <div class="route-compare-card active" id="cardSafest" onclick="selectActiveRoute('safest')">
+            <div class="route-card-header">
+              <span class="route-name">Safest Route</span>
+              <span class="route-score-badge" id="safestScore">96% Safe</span>
+            </div>
+            <div class="route-metrics">
+              <span id="safestTime">11 mins</span>
+              <span id="safestDist">0.9 km</span>
+            </div>
+            <div class="route-feature-list" id="safestFeatures">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- DIRECT CARD -->
+          <div class="route-compare-card direct-route" id="cardDirect" onclick="selectActiveRoute('direct')">
+            <div class="route-card-header">
+              <span class="route-name" style="color:var(--text-secondary)">Direct Route (Shortest)</span>
+              <span class="route-score-badge" id="directScore">42% Safe</span>
+            </div>
+            <div class="route-metrics">
+              <span id="directTime">8 mins</span>
+              <span id="directDist">0.6 km</span>
+            </div>
+            <div class="route-feature-list" id="directFeatures">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAP WRAPPER -->
+    <main class="routing-map-wrapper">
+      <div id="routing-map"></div>
+
+      <!-- MAP LEGEND OVERLAY -->
+      <div class="map-legend-overlay">
+        <div class="legend-title">Routing Legend</div>
+        <div class="legend-item">
+          <div class="legend-line safest"></div>
+          <span>Safest Route (Optimized)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-line direct" style="border-top:2px dashed var(--red);height:0"></div>
+          <span>Direct Route (Alleyways)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-node police"></div>
+          <span>Police Station / Booth</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-node camera"></div>
+          <span>CCTV Camera Coverage</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Emergency Numbers Modal -->
+  <div class="modal-backdrop" id="emergencyModal" onclick="closeEmergencyModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Emergency Helplines</h3>
+        <button class="btn-icon" onclick="closeEmergencyModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:grid;gap:0.75rem">
+          <a href="tel:112" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(239,68,68,0.2)'" onmouseout="this.style.background='rgba(239,68,68,0.1)'">
+            <span style="display:flex;align-items:center;color:#ef4444">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:#ef4444">112</div><div style="font-size:0.82rem;color:var(--text-secondary)">National Emergency</div></div>
+          </a>
+          <a href="tel:100" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(59,130,246,0.15)'" onmouseout="this.style.background='rgba(59,130,246,0.08)'">
+            <span style="display:flex;align-items:center;color:#60a5fa">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:#60a5fa">100</div><div style="font-size:0.82rem;color:var(--text-secondary)">Police</div></div>
+          </a>
+          <a href="tel:1091" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(255,107,157,0.08);border:1px solid rgba(255,107,157,0.25);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(255,107,157,0.15)'" onmouseout="this.style.background='rgba(255,107,157,0.08)'">
+            <span style="display:flex;align-items:center;color:var(--rose)">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 15a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.65 4h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:var(--rose)">1091</div><div style="font-size:0.82rem;color:var(--text-secondary)">Women Helpline</div></div>
+          </a>
+          <a href="tel:1098" style="display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:12px;text-decoration:none;color:var(--text);transition:all 0.2s ease" onmouseover="this.style.background='rgba(16,185,129,0.15)'" onmouseout="this.style.background='rgba(16,185,129,0.08)'">
+            <span style="display:flex;align-items:center;color:var(--green)">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            </span>
+            <div><div style="font-weight:800;font-size:1.1rem;color:var(--green)">1098</div><div style="font-size:0.82rem;color:var(--text-secondary)">Child Helpline</div></div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="js/app.js"></script>
+  <script>
+    // Shivaji Nagar Landmarks coordinates network database (Graph vertices)
+    const locations = {
+      metro: { name: "Shivaji Nagar Metro Station", coords: [18.5312, 73.8499] },
+      sancheti: { name: "Sancheti Hospital", coords: [18.5322, 73.8496] },
+      police_station: { name: "Shivaji Nagar Police Station", coords: [18.5323, 73.8465] },
+      simla_chowk: { name: "Simla Office Chowk", coords: [18.5350, 73.8505] },
+      agri_college: { name: "Agricultural College Ground", coords: [18.5375, 73.8430] },
+      model_colony: { name: "Model Colony Crossing", coords: [18.5310, 73.8375] },
+      fc_sancheti_chowk: { name: "FC Road - Ganeshkhind Crossing", coords: [18.5298, 73.8428] },
+      fc_road_mid: { name: "FC Road (Fergusson Gate)", coords: [18.5265, 73.8415] },
+      goodluck_chowk: { name: "Goodluck Chowk (FC Road)", coords: [18.5242, 73.8413] },
+      jm_road_mid: { name: "JM Road walking corridor", coords: [18.5285, 73.8440] },
+      jhansi_rani_chowk: { name: "Jhansi Rani Chowk (JM Road)", coords: [18.5262, 73.8468] },
+      deccan: { name: "Deccan Gymkhana Hub", coords: [18.5195, 73.8418] },
+      ghole_road: { name: "Ghole Road office area", coords: [18.5268, 73.8443] },
+      dark_alley_1: { name: "Isolated Lane (Model Colony Backroad)", coords: [18.5290, 73.8390] },
+      dark_alley_2: { name: "Dark Lane (Agri College Backroad)", coords: [18.5335, 73.8445] }
+    };
+
+    // Safe Havens (plot overlays on map)
+    const safeHavens = [
+      { name: "Shivaji Nagar Police Station", type: "police", coords: [18.5323, 73.8465] },
+      { name: "Sancheti Hospital", type: "hospital", coords: [18.5322, 73.8496] },
+      { name: "F.C. Road Police Help Desk", type: "police", coords: [18.5255, 73.8410] },
+      { name: "CCTV Camera Hub 1 (FC-JM road crossing)", type: "camera", coords: [18.5278, 73.8428] },
+      { name: "CCTV Camera Hub 2 (Metro Plaza)", type: "camera", coords: [18.5315, 73.8488] }
+    ];
+
+    // Build Adjacency List for Routing Graph
+    const rawEdges = [
+      // Format: [NodeA, NodeB, safety_multiplier]
+      // 0.1 - 0.2: Extremely safe (Police, highly lit, crowded main roads)
+      // 0.3 - 0.5: Moderately safe streets
+      // 0.8 - 1.0: Normal/Standard streets
+      // 3.5: Dark isolated alleys / high risk shortcuts
+      ['metro', 'sancheti', 0.2],
+      ['metro', 'simla_chowk', 0.5],
+      ['sancheti', 'police_station', 0.1],
+      ['sancheti', 'fc_sancheti_chowk', 0.3],
+      ['sancheti', 'jm_road_mid', 0.3],
+      ['police_station', 'ghole_road', 0.1],
+      ['police_station', 'dark_alley_2', 3.5],
+      ['simla_chowk', 'agri_college', 0.5],
+      ['agri_college', 'fc_sancheti_chowk', 0.4],
+      ['agri_college', 'dark_alley_2', 3.5],
+      ['model_colony', 'dark_alley_1', 3.5],
+      ['model_colony', 'fc_sancheti_chowk', 0.8],
+      ['dark_alley_1', 'fc_road_mid', 3.5],
+      ['fc_sancheti_chowk', 'fc_road_mid', 0.2],
+      ['fc_road_mid', 'goodluck_chowk', 0.2],
+      ['goodluck_chowk', 'deccan', 0.3],
+      ['jm_road_mid', 'jhansi_rani_chowk', 0.2],
+      ['jhansi_rani_chowk', 'deccan', 0.3],
+      ['jm_road_mid', 'ghole_road', 0.3],
+      ['fc_road_mid', 'ghole_road', 0.4],
+      ['ghole_road', 'jhansi_rani_chowk', 0.4]
+    ];
+
+    // Compute Haversine distance in km
+    function getDistance(c1, c2) {
+      const lat1 = c1[0], lon1 = c1[1];
+      const lat2 = c2[0], lon2 = c2[1];
+      const R = 6371; // km
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return R * c;
+    }
+
+    // Construct Graph
+    const graph = {};
+    for (const key in locations) {
+      graph[key] = {};
+    }
+
+    rawEdges.forEach(([u, v, safety]) => {
+      const dist = getDistance(locations[u].coords, locations[v].coords);
+      graph[u][v] = { dist, safety };
+      graph[v][u] = { dist, safety }; // Undirected graph
+    });
+
+    let map;
+    let markers = [];
+    let safestPolyline;
+    let directPolyline;
+    let currentActiveRoute = 'safest';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      calculateRoutes();
+    });
+
+    function initMap() {
+      // Centered on Shivaji Nagar Pune
+      map = L.map('routing-map', {
+        zoomControl: true,
+        attributionControl: false
+      }).setView([18.5308, 73.8475], 15);
+
+      // Dark Mode Tile Layer
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        maxZoom: 20
+      }).addTo(map);
+
+      // Plot Safe Havens
+      safeHavens.forEach(haven => {
+        let color = haven.type === 'police' ? '#8b5cf6' : (haven.type === 'camera' ? '#00d4aa' : '#ff4f7b');
+        let iconHtml = haven.type === 'police' ? '🚔' : (haven.type === 'camera' ? '📷' : '🏥');
+        
+        let customIcon = L.divIcon({
+          className: 'custom-div-icon',
+          html: `<div style="background-color:${color};width:24px;height:24px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 0 10px ${color}">${iconHtml}</div>`,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        });
+
+        L.marker(haven.coords, { icon: customIcon })
+          .bindPopup(`<strong>${haven.name}</strong><br><span style="font-size:0.8rem;color:var(--text-secondary)">Safe Zone Area</span>`)
+          .addTo(map);
+
+        // Draw camera buffer circles (120 meters)
+        if (haven.type === 'camera' || haven.type === 'police') {
+          L.circle(haven.coords, {
+            radius: 120,
+            color: color,
+            fillColor: color,
+            fillOpacity: 0.05,
+            weight: 1,
+            dashArray: '3, 6'
+          }).addTo(map);
+        }
+      });
+    }
+
+    // Dijkstra Pathfinding Algorithm
+    function findDijkstraPath(startKey, destKey, useSafetyWeight) {
+      const distances = {};
+      const prev = {};
+      const queue = new Set();
+
+      for (const node in graph) {
+        distances[node] = Infinity;
+        prev[node] = null;
+        queue.add(node);
+      }
+      distances[startKey] = 0;
+
+      while (queue.size > 0) {
+        let u = null;
+        for (const node of queue) {
+          if (u === null || distances[node] < distances[u]) {
+            u = node;
+          }
+        }
+
+        if (u === destKey || distances[u] === Infinity) {
+          break;
+        }
+
+        queue.delete(u);
+
+        for (const neighbor in graph[u]) {
+          if (!queue.has(neighbor)) continue;
+
+          const edge = graph[u][neighbor];
+          // Safest path uses distance * safety risk multiplier
+          const weight = useSafetyWeight ? (edge.dist * edge.safety) : edge.dist;
+          const alt = distances[u] + weight;
+
+          if (alt < distances[neighbor]) {
+            distances[neighbor] = alt;
+            prev[neighbor] = u;
+          }
+        }
+      }
+
+      const path = [];
+      let curr = destKey;
+      while (curr !== null) {
+        path.unshift(curr);
+        curr = prev[curr];
+      }
+      return path[0] === startKey ? path : [];
+    }
+
+    function calculateRoutes() {
+      const startKey = document.getElementById('startLocation').value;
+      const destKey = document.getElementById('destLocation').value;
+
+      if (startKey === destKey) {
+        showToast('Selection Mismatch', 'Starting point and destination cannot be the same.', 'warning');
+        return;
+      }
+
+      // Clear existing paths
+      if (safestPolyline) map.removeLayer(safestPolyline);
+      if (directPolyline) map.removeLayer(directPolyline);
+      markers.forEach(m => map.removeLayer(m));
+      markers = [];
+
+      // Run pathfinding
+      const safestPathKeys = findDijkstraPath(startKey, destKey, true);
+      const directPathKeys = findDijkstraPath(startKey, destKey, false);
+
+      if (!safestPathKeys.length || !directPathKeys.length) {
+        showToast('No Path Found', 'Could not compute a valid path between selected coordinates.', 'error');
+        return;
+      }
+
+      const start = locations[startKey];
+      const dest = locations[destKey];
+
+      // Draw custom start/destination markers
+      const startIcon = L.divIcon({
+        html: '<div style="background-color:#00d4aa;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 10px #00d4aa"></div>',
+        iconSize: [18, 18],
+        iconAnchor: [9, 9]
+      });
+      const destIcon = L.divIcon({
+        html: '<div style="background-color:#ff6b9d;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 10px #ff6b9d"></div>',
+        iconSize: [18, 18],
+        iconAnchor: [9, 9]
+      });
+
+      const mStart = L.marker(start.coords, { icon: startIcon }).bindPopup('Start: ' + start.name).addTo(map);
+      const mDest = L.marker(dest.coords, { icon: destIcon }).bindPopup('Destination: ' + dest.name).addTo(map);
+      markers.push(mStart, mDest);
+
+      // Convert path keys to coordinate arrays
+      const safestCoords = safestPathKeys.map(k => locations[k].coords);
+      const directCoords = directPathKeys.map(k => locations[k].coords);
+
+      // Draw lines
+      directPolyline = L.polyline(directCoords, {
+        color: '#ef4444',
+        weight: 4,
+        dashArray: '8, 8',
+        opacity: 0.8
+      }).addTo(map);
+
+      safestPolyline = L.polyline(safestCoords, {
+        color: '#10b981',
+        weight: 6,
+        opacity: 0.9,
+        className: 'safest-path-svg'
+      }).addTo(map);
+
+      // Zoom to fit path bounds
+      const bounds = L.latLngBounds(directCoords);
+      safestCoords.forEach(pt => bounds.extend(pt));
+      map.fitBounds(bounds, { padding: [50, 50] });
+
+      // Calculate distances & metrics
+      const safestDistKm = calculatePathDistance(safestCoords);
+      const directDistKm = calculatePathDistance(directCoords);
+
+      const safestMin = Math.max(1, Math.round(safestDistKm * 12)); // ~5km/h walking speed
+      const directMin = Math.max(1, Math.round(directDistKm * 12));
+
+      document.getElementById('safestDist').textContent = safestDistKm.toFixed(2) + ' km';
+      document.getElementById('safestTime').textContent = safestMin + ' mins';
+      document.getElementById('directDist').textContent = directDistKm.toFixed(2) + ' km';
+      document.getElementById('directTime').textContent = directMin + ' mins';
+
+      // Compute dynamic safety scores based on average edge safety multiplier
+      const safestScore = calculateSafetyScore(safestPathKeys);
+      const directScore = calculateSafetyScore(directPathKeys);
+
+      document.getElementById('safestScore').textContent = safestScore + '% Safe';
+      document.getElementById('directScore').textContent = directScore + '% Safe';
+
+      // Populate feature lists dynamically
+      populateFeatureLists(safestPathKeys, directPathKeys);
+
+      // Select active polyline highlights
+      selectActiveRoute(currentActiveRoute);
+    }
+
+    function calculatePathDistance(coords) {
+      let total = 0;
+      for (let i = 0; i < coords.length - 1; i++) {
+        total += getDistance(coords[i], coords[i+1]);
+      }
+      return total;
+    }
+
+    function calculateSafetyScore(pathKeys) {
+      let totalSafetyWeight = 0;
+      let count = 0;
+      for (let i = 0; i < pathKeys.length - 1; i++) {
+        const u = pathKeys[i];
+        const v = pathKeys[i+1];
+        totalSafetyWeight += graph[u][v].safety;
+        count++;
+      }
+      const avg = count > 0 ? (totalSafetyWeight / count) : 1;
+      
+      // Score calculation: Safe routes (low avg multiplier e.g. 0.2) map to ~98%.
+      // Unsafe routes (high avg multiplier containing 3.5 multipliers) map to ~35-50%.
+      let score = Math.round(100 - (avg * 20));
+      return Math.max(15, Math.min(98, score));
+    }
+
+    function populateFeatureLists(safestKeys, directKeys) {
+      const safestList = document.getElementById('safestFeatures');
+      const directList = document.getElementById('directFeatures');
+
+      safestList.innerHTML = '';
+      directList.innerHTML = '';
+
+      // Check safest features
+      const hasPolice = safestKeys.includes('police_station');
+      const passesMetro = safestKeys.includes('metro') || safestKeys.includes('sancheti');
+      const passesSafeMain = safestKeys.includes('fc_road_mid') || safestKeys.includes('jm_road_mid') || safestKeys.includes('goodluck_chowk');
+      const hasAlley = safestKeys.includes('dark_alley_1') || safestKeys.includes('dark_alley_2');
+
+      const checkSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`;
+      const warningSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+
+      if (hasPolice) {
+        safestList.innerHTML += `<div class="route-feature-item">${checkSvg}<span>Passes Shivaji Nagar Police Station</span></div>`;
+      }
+      if (passesMetro || safestKeys.includes('fc_sancheti_chowk')) {
+        safestList.innerHTML += `<div class="route-feature-item">${checkSvg}<span>Active CCTV coverage zones</span></div>`;
+      }
+      if (passesSafeMain) {
+        safestList.innerHTML += `<div class="route-feature-item">${checkSvg}<span>High illumination main corridor</span></div>`;
+      } else {
+        safestList.innerHTML += `<div class="route-feature-item">${checkSvg}<span>Standard light-monitored streets</span></div>`;
+      }
+      if (hasAlley) {
+        safestList.innerHTML += `<div class="route-feature-item route-warning-item">${warningSvg}<span>Warning: Involves unmonitored lane segment</span></div>`;
+      }
+
+      // Check direct features
+      const directHasPolice = directKeys.includes('police_station');
+      const directHasAlley = directKeys.includes('dark_alley_1') || directKeys.includes('dark_alley_2');
+      const directCctv = directKeys.includes('fc_sancheti_chowk') || directKeys.includes('fc_road_mid') || directKeys.includes('metro');
+
+      if (directHasPolice) {
+        directList.innerHTML += `<div class="route-feature-item">${checkSvg}<span>Passes police station</span></div>`;
+      }
+      if (directCctv) {
+        directList.innerHTML += `<div class="route-feature-item">${checkSvg}<span>Some street camera coverage</span></div>`;
+      } else {
+        directList.innerHTML += `<div class="route-feature-item route-warning-item">${warningSvg}<span>Zero CCTV coverage along path</span></div>`;
+      }
+      if (directHasAlley) {
+        directList.innerHTML += `<div class="route-feature-item route-warning-item">${warningSvg}<span>Passes isolated / dark alleyways</span></div>`;
+      } else {
+        directList.innerHTML += `<div class="route-feature-item route-warning-item">${warningSvg}<span>Low illumination isolated street</span></div>`;
+      }
+    }
+
+    function selectActiveRoute(route) {
+      currentActiveRoute = route;
+      document.getElementById('cardSafest').classList.toggle('active', route === 'safest');
+      document.getElementById('cardDirect').classList.toggle('active', route === 'direct');
+
+      if (route === 'safest') {
+        safestPolyline.setStyle({ weight: 7, opacity: 0.95 });
+        directPolyline.setStyle({ weight: 3, opacity: 0.4 });
+        safestPolyline.bringToFront();
+      } else {
+        safestPolyline.setStyle({ weight: 4, opacity: 0.4 });
+        directPolyline.setStyle({ weight: 6, opacity: 0.95 });
+        directPolyline.bringToFront();
+      }
+    }
+
+    function openEmergencyModal() { document.getElementById('emergencyModal').classList.add('show'); }
+    function closeEmergencyModal() { document.getElementById('emergencyModal').classList.remove('show'); }
+  </script>
+</body>
+</html>

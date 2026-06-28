@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MERS — NGO Dashboard</title>
+  <meta name="description" content="MERS NGO Dashboard — Follow-up management, report access, victim support">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .protected-field { font-style: italic; color: var(--text-muted); font-size: 0.8rem; background: rgba(255,255,255,0.03); border-radius: 6px; padding: 2px 8px; }
+    .followup-card { background: rgba(0,212,170,0.04); border: 1px solid rgba(0,212,170,0.15); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 0.75rem; }
+    .ngo-accent { color: var(--teal); }
+    .timeline-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; margin-top:4px; }
+    .timeline-line { width:2px; background:rgba(255,255,255,0.08); flex:1; min-height:20px; margin:4px auto; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7l-9-5z" fill="url(#lg2)" opacity="0.3"/>
+          <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.25C17.25 22.15 21 17.25 21 12V7l-9-5z" stroke="url(#lg2)" stroke-width="1.5" fill="none"/>
+          <path d="M9 12l2 2 4-4" stroke="#00d4aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs><linearGradient id="lg2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#00d4aa"/><stop offset="100%" stop-color="#8b5cf6"/></linearGradient></defs>
+        </svg>
+      </div>
+      <div>
+        <div class="sidebar-logo-name">MERS</div>
+        <div class="sidebar-logo-sub" style="color:var(--teal)">NGO Support</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item active" data-section="dashboard" onclick="showSection('dashboard',this)">
+        <span class="nav-icon">📊</span><span class="nav-label">Dashboard</span>
+      </a>
+      <a class="nav-item" data-section="reports" onclick="showSection('reports',this)">
+        <span class="nav-icon">📋</span><span class="nav-label">Reports</span>
+        <span class="nav-badge" id="reportBadge" style="display:none">0</span>
+      </a>
+      <a class="nav-item" data-section="followup" onclick="showSection('followup',this)">
+        <span class="nav-icon">🤝</span><span class="nav-label">Follow-Up</span>
+        <span class="nav-badge" id="followupBadge" style="display:none">!</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-card" id="userCard">
+        <div class="user-avatar" style="background:linear-gradient(135deg,var(--teal),var(--purple))">🏥</div>
+        <div class="user-info">
+          <div class="user-name" id="userName">NGO Officer</div>
+          <div class="user-role">NGO Authority</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">⏻ Logout</button>
+    </div>
+  </aside>
+
+  <div class="topbar">
+    <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    <div class="topbar-title">MERS NGO</div>
+  </div>
+
+  <main class="main-content" id="mainContent">
+
+    <!-- DASHBOARD -->
+    <section class="section active" id="section-dashboard">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">NGO Dashboard</h1>
+          <p class="section-sub">Victim support and case follow-up · <span id="lastUpdated">Loading...</span></p>
+        </div>
+        <button class="btn btn-outline" onclick="refreshDashboard()">↻ Refresh</button>
+      </div>
+
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(0,212,170,0.15);color:var(--teal)">📋</div>
+          <div class="stat-body">
+            <div class="stat-label">Assigned Reports</div>
+            <div class="stat-value" id="statAssigned">—</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(245,158,11,0.15);color:var(--amber)">⏳</div>
+          <div class="stat-body">
+            <div class="stat-label">Pending Follow-up</div>
+            <div class="stat-value" id="statPending">—</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(16,185,129,0.15);color:var(--green)">✅</div>
+          <div class="stat-body">
+            <div class="stat-label">Resolved Cases</div>
+            <div class="stat-value" id="statResolved">—</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(108,61,232,0.15);color:var(--purple-light)">📊</div>
+          <div class="stat-body">
+            <div class="stat-label">Total Reports</div>
+            <div class="stat-value" id="statTotal">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-top:1.25rem">
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Reports Needing Attention</h3></div>
+          <div id="urgentReports">
+            <div class="skeleton-list"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Recent Activity</h3></div>
+          <div id="recentActivity">
+            <div class="skeleton-list"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPORTS -->
+    <section class="section" id="section-reports">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">📋 Incident Reports</h1>
+          <p class="section-sub">Reports assigned to your NGO or unassigned cases</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:1rem;padding:0.85rem 1.25rem">
+        <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;color:var(--teal)">
+          🔒 <span>Victim identity is protected. Sensitive PII is not displayed.</span>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" class="form-control" id="reportSearch" placeholder="🔍 Search..." onkeyup="debouncedSearch()" style="max-width:240px">
+        <select class="form-control" id="reportStatusFilter" onchange="loadReports()" style="width:160px">
+          <option value="">All Statuses</option>
+          <option value="Submitted">Submitted</option>
+          <option value="Verified">Verified</option>
+          <option value="Under Review">Under Review</option>
+          <option value="Assigned">Assigned</option>
+          <option value="Resolved">Resolved</option>
+          <option value="Closed">Closed</option>
+        </select>
+        <select class="form-control" id="reportSeverityFilter" onchange="loadReports()" style="width:140px">
+          <option value="">All Severity</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Report ID</th>
+                <th>Incident Type</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="reportsTableBody">
+              <tr><td colspan="6" class="text-center"><div class="spinner" style="margin:2rem auto"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="reportsPagination" class="pagination"></div>
+      </div>
+    </section>
+
+    <!-- FOLLOW-UP -->
+    <section class="section" id="section-followup">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">🤝 Follow-Up Management</h1>
+          <p class="section-sub">Cases requiring NGO intervention and follow-up</p>
+        </div>
+      </div>
+
+      <div id="followupList">
+        <div class="loading-state"><div class="spinner"></div><p>Loading cases...</p></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Report Detail Modal -->
+  <div class="modal-backdrop" id="reportModal" onclick="closeModal('reportModal')">
+    <div class="modal modal-wide" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title" id="reportModalTitle">Report Details</h3>
+        <button class="btn-icon" onclick="closeModal('reportModal')">✕</button>
+      </div>
+      <div class="modal-body" id="reportModalBody"></div>
+      <div class="modal-footer">
+        <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+          <select class="form-control" id="statusUpdateSelect" style="width:180px">
+            <option value="">Update Status...</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Assigned">Assigned</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Closed">Closed</option>
+          </select>
+          <input class="form-control" id="statusNotes" placeholder="Follow-up notes..." style="flex:1;min-width:180px">
+          <button class="btn btn-primary" onclick="updateReportStatus()">Update</button>
+          <button class="btn btn-outline" onclick="closeModal('reportModal')">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="js/api.js"></script>
+  <script>
+    let currentUser = null;
+    let selectedReportId = null;
+    let currentPage = 1;
+    const PAGE_SIZE = 15;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      currentUser = checkAuth('ngo');
+      if (!currentUser) return;
+      document.getElementById('userName').textContent = currentUser.name || currentUser.email || 'NGO Officer';
+      initSocket();
+      refreshDashboard();
+      window.debouncedSearch = debounce(() => loadReports(), 400);
+    });
+
+    // ====================== SOCKET.IO ======================
+    function initSocket() {
+      const socket = io(BASE_URL, { auth: { token: localStorage.getItem(TOKEN_KEY) } });
+      socket.emit('join-authority-dashboard'); // join authority-dashboard room
+      socket.on('new-report', (report) => {
+        showToast('📋 New Incident Report!', `ID: ${report.report_id} · ${report.incident_type}`, 'info', 8000);
+        
+        // Sync dashboard numbers immediately
+        refreshDashboard();
+        
+        // If Reports section is active, refresh table dynamically
+        if (document.getElementById('section-reports').classList.contains('active')) {
+          loadReports(currentPage);
+        } else {
+          // Increment the badge counter
+          const badge = document.getElementById('reportBadge');
+          if (badge) {
+            const currentCount = parseInt(badge.textContent) || 0;
+            badge.textContent = currentCount + 1;
+            badge.style.display = 'flex';
+          }
+        }
+      });
+      socket.on('report-status-updated', (update) => {
+        showToast('Report Status Updated', `Report ${update.report_id} is now ${update.status}`, 'info');
+        refreshDashboard();
+        if (document.getElementById('section-reports').classList.contains('active')) {
+          loadReports(currentPage);
+        }
+      });
+    }
+
+    // ====================== NAVIGATION ======================
+    function showSection(id, el) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('section-' + id).classList.add('active');
+      if (el) el.classList.add('active');
+      if (id === 'reports') {
+        loadReports();
+        const badge = document.getElementById('reportBadge');
+        if (badge) {
+          badge.textContent = '0';
+          badge.style.display = 'none';
+        }
+      }
+      if (id === 'followup') loadFollowup();
+      closeSidebar();
+    }
+
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+    function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); }
+    function doLogout() { logout(); }
+
+    async function refreshDashboard() {
+      document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN');
+      try {
+        const data = await api('GET', '/api/authority/dashboard');
+        animateCounter(document.getElementById('statAssigned'), data.report_count || 0);
+        animateCounter(document.getElementById('statTotal'), data.report_count || 0);
+        animateCounter(document.getElementById('statResolved'), 0);
+        animateCounter(document.getElementById('statPending'), data.pending_alerts || 0);
+        renderUrgentReports(data.recent_reports || []);
+        renderRecentActivity(data.recent_reports || []);
+      } catch(e) { showToast('Error', e.message, 'error'); }
+    }
+
+    function renderUrgentReports(reports) {
+      const el = document.getElementById('urgentReports');
+      const urgent = reports.filter(r => r.severity === 'High' || r.status === 'Submitted');
+      if (!urgent.length) { el.innerHTML = '<div class="empty-state small"><p style="color:var(--teal)">✅ No urgent cases</p></div>'; return; }
+      el.innerHTML = urgent.slice(0,5).map(r => `
+        <div class="item-row" onclick="openReportModal('${r.id}')" style="cursor:pointer">
+          <div class="item-icon">${r.severity === 'High' ? '🔴' : '🟡'}</div>
+          <div class="item-body">
+            <div class="item-title">${r.report_id}</div>
+            <div class="item-sub">${r.incident_type || 'General'} · ${timeAgo(r.created_at)}</div>
+          </div>
+          ${formatSeverity(r.severity)}
+        </div>`).join('');
+    }
+
+    function renderRecentActivity(reports) {
+      const el = document.getElementById('recentActivity');
+      if (!reports.length) { el.innerHTML = '<div class="empty-state small"><p>No recent activity</p></div>'; return; }
+      el.innerHTML = reports.slice(0,5).map(r => `
+        <div class="item-row" onclick="openReportModal('${r.id}')" style="cursor:pointer">
+          <div class="item-icon">📋</div>
+          <div class="item-body">
+            <div class="item-title">${r.report_id}</div>
+            <div class="item-sub">${formatDate(r.created_at)}</div>
+          </div>
+          ${formatStatus(r.status)}
+        </div>`).join('');
+    }
+
+    async function loadReports(page = 1) {
+      currentPage = page;
+      const search = document.getElementById('reportSearch').value;
+      const status = document.getElementById('reportStatusFilter').value;
+      const severity = document.getElementById('reportSeverityFilter').value;
+      const q = buildQuery({ search, status, severity, page, limit: PAGE_SIZE });
+      try {
+        const data = await api('GET', `/api/reports${q}`);
+        const reports = data.reports || data.data || data || [];
+        const total = data.total || reports.length;
+        renderReportsTable(reports);
+        renderPagination('reportsPagination', page, total, PAGE_SIZE, loadReports);
+      } catch(e) {
+        document.getElementById('reportsTableBody').innerHTML = `<tr><td colspan="6" class="text-center" style="color:var(--rose)">Error: ${e.message}</td></tr>`;
+      }
+    }
+
+    function renderReportsTable(reports) {
+      const tbody = document.getElementById('reportsTableBody');
+      if (!reports.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center"><div class="empty-state small"><p>No reports found</p></div></td></tr>';
+        return;
+      }
+      tbody.innerHTML = reports.map(r => `
+        <tr class="table-row" onclick="openReportModal('${r.id}')" style="cursor:pointer">
+          <td><code style="font-size:0.75rem;color:var(--teal)">${r.report_id}</code></td>
+          <td>${truncate(r.incident_type || 'General', 28)}</td>
+          <td>${formatSeverity(r.severity)}</td>
+          <td>${formatStatus(r.status)}</td>
+          <td style="font-size:0.78rem;color:var(--text-muted)">${formatDate(r.created_at, false)}</td>
+          <td><button class="btn btn-sm btn-outline" onclick="event.stopPropagation();openReportModal('${r.id}')">View</button></td>
+        </tr>`).join('');
+    }
+
+    async function openReportModal(id) {
+      selectedReportId = id;
+      try {
+        const data = await api('GET', `/api/reports/${id}`);
+        const r = data.report || data;
+        const history = data.status_history || r.status_history || [];
+        document.getElementById('reportModalTitle').textContent = `Report ${r.report_id}`;
+        document.getElementById('reportModalBody').innerHTML = `
+          <div style="background:rgba(0,212,170,0.05);border:1px solid rgba(0,212,170,0.15);border-radius:10px;padding:0.75rem 1rem;margin-bottom:1rem;font-size:0.8rem;color:var(--teal)">
+            🔒 Victim identity is protected per privacy policy. PII fields are hidden.
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+            <div>
+              <h4 style="color:var(--text-muted);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.75rem">Case Information</h4>
+              <div class="detail-grid">
+                <div class="detail-row"><span class="detail-label">Report ID</span><code style="color:var(--teal)">${r.report_id}</code></div>
+                <div class="detail-row"><span class="detail-label">Type</span><span>${r.report_type}</span></div>
+                <div class="detail-row"><span class="detail-label">Incident</span><span>${r.incident_type || 'N/A'}</span></div>
+                <div class="detail-row"><span class="detail-label">Severity</span>${formatSeverity(r.severity)}</div>
+                <div class="detail-row"><span class="detail-label">Status</span>${formatStatus(r.status)}</div>
+                <div class="detail-row"><span class="detail-label">Location</span><span>${r.incident_location || 'N/A'}</span></div>
+                <div class="detail-row"><span class="detail-label">Date</span><span>${formatDate(r.incident_date || r.created_at)}</span></div>
+                <div class="detail-row"><span class="detail-label">Victim Age</span><span>${r.victim_age || 'N/A'}</span></div>
+                <div class="detail-row"><span class="detail-label">Verification Phone</span><span style="font-weight:600;color:var(--teal)">${r.phone_number || 'N/A'}</span></div>
+                <div class="detail-row"><span class="detail-label">Victim Name</span><span class="protected-field">🔒 Protected</span></div>
+                <div class="detail-row"><span class="detail-label">Contact</span><span class="protected-field">🔒 Protected</span></div>
+              </div>
+              <div style="margin-top:1rem">
+                <div class="form-label" style="margin-bottom:0.5rem">Description</div>
+                <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:0.85rem;font-size:0.88rem;line-height:1.6;color:var(--text-secondary)">${r.description || 'N/A'}</div>
+              </div>
+              ${r.ai_summary ? `<div style="margin-top:1rem"><div class="form-label" style="margin-bottom:0.5rem">🤖 AI Summary</div><div style="background:rgba(0,212,170,0.06);border:1px solid rgba(0,212,170,0.15);border-radius:10px;padding:0.85rem;font-size:0.85rem;line-height:1.6">${r.ai_summary}</div></div>` : ''}
+            </div>
+            <div>
+              <h4 style="color:var(--text-muted);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.75rem">Status History</h4>
+              <div class="timeline">${history.length ? history.map((h,i) => `
+                <div class="timeline-item">
+                  <div style="display:flex;flex-direction:column;align-items:center">
+                    <div class="timeline-dot" style="background:${i===0?'var(--teal)':'var(--purple)'}"></div>
+                    ${i < history.length-1 ? '<div class="timeline-line"></div>' : ''}
+                  </div>
+                  <div class="timeline-body">
+                    <div style="font-weight:600;font-size:0.85rem">${h.status}</div>
+                    <div style="font-size:0.75rem;color:var(--text-muted)">${formatDate(h.created_at)}</div>
+                    ${h.notes ? `<div style="font-size:0.8rem;margin-top:3px;color:var(--text-secondary)">${h.notes}</div>` : ''}
+                  </div>
+                </div>`).join('') : '<p style="color:var(--text-muted);font-size:0.85rem">No history</p>'}</div>
+              
+              ${r.evidence_files && r.evidence_files.length ? `
+                <div style="margin-top:1.25rem">
+                  <h4 style="color:var(--text-muted);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.75rem">Attached Evidence</h4>
+                  <div style="display:flex;flex-direction:column;gap:0.75rem">
+                    ${r.evidence_files.map(file => {
+                      const ext = (file.split('.').pop() || '').toLowerCase();
+                      const fileUrl = `${BASE_URL}${file}`;
+                      if (['jpg', 'jpeg', 'png', 'gif'].includes(ext)) {
+                        return `<div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:0.5rem;text-align:center">
+                          <img src="${fileUrl}" style="max-width:100%;max-height:160px;border-radius:6px;cursor:pointer" onclick="window.open('${fileUrl}')">
+                        </div>`;
+                      } else if (['mp4', 'webm'].includes(ext)) {
+                        return `<video src="${fileUrl}" controls style="width:100%;max-height:180px;border-radius:6px;background:#000"></video>`;
+                      } else if (['mp3', 'wav', 'ogg'].includes(ext)) {
+                        return `<audio src="${fileUrl}" controls style="width:100%"></audio>`;
+                      } else {
+                        return `<a href="${fileUrl}" target="_blank" class="btn btn-sm btn-outline" style="display:flex;align-items:center;justify-content:center;gap:6px">📁 View Attachment (${ext.toUpperCase()})</a>`;
+                      }
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>`;
+        openModal('reportModal');
+      } catch(e) { showToast('Error', e.message, 'error'); }
+    }
+
+    async function updateReportStatus() {
+      const status = document.getElementById('statusUpdateSelect').value;
+      const notes = document.getElementById('statusNotes').value;
+      if (!status) { showToast('Select a status', '', 'warning'); return; }
+      try {
+        await api('PATCH', `/api/reports/${selectedReportId}/status`, { status, notes });
+        showToast('Updated', status, 'success');
+        closeModal('reportModal');
+        loadReports(currentPage);
+      } catch(e) { showToast('Error', e.message, 'error'); }
+    }
+
+    async function loadFollowup() {
+      try {
+        const data = await api('GET', '/api/reports?status=Assigned');
+        const reports = data.reports || data.data || data || [];
+        const el = document.getElementById('followupList');
+        if (!reports.length) {
+          el.innerHTML = '<div class="empty-state"><div style="font-size:3rem">🤝</div><p>No cases currently need follow-up.</p></div>';
+          return;
+        }
+        el.innerHTML = reports.map(r => `
+          <div class="followup-card">
+            <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:0.75rem;flex-wrap:wrap;gap:0.5rem">
+              <div>
+                <code style="color:var(--teal);font-size:0.85rem">${r.report_id}</code>
+                <div style="font-size:0.8rem;color:var(--text-muted);margin-top:3px">${r.incident_type || 'General'} · ${formatDate(r.created_at, false)}</div>
+              </div>
+              <div style="display:flex;gap:0.5rem;align-items:center">${formatSeverity(r.severity)} ${formatStatus(r.status)}</div>
+            </div>
+            <p style="font-size:0.85rem;color:var(--text-secondary);line-height:1.6;margin-bottom:1rem">${truncate(r.description, 150)}</p>
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
+              <div style="display:flex;gap:0.5rem;align-items:center;flex:1;min-width:200px">
+                <select class="form-control followup-status-sel" data-id="${r.id}" style="flex:1">
+                  <option value="">Update status...</option>
+                  <option value="Under Review">Under Review</option>
+                  <option value="Resolved">Resolved</option>
+                  <option value="Closed">Closed</option>
+                </select>
+                <button class="btn btn-sm btn-primary" onclick="quickUpdate('${r.id}', this)">Update</button>
+              </div>
+              <button class="btn btn-sm btn-outline" onclick="openReportModal('${r.id}')">View Full Report</button>
+            </div>
+          </div>`).join('');
+      } catch(e) { showToast('Error', e.message, 'error'); }
+    }
+
+    async function quickUpdate(id, btn) {
+      const card = btn.closest('.followup-card');
+      const sel = card.querySelector('.followup-status-sel');
+      const status = sel.value;
+      if (!status) { showToast('Select a status', '', 'warning'); return; }
+      try {
+        await api('PATCH', `/api/reports/${id}/status`, { status, notes: 'Updated via NGO Follow-up' });
+        showToast('Updated', status, 'success');
+        loadFollowup();
+      } catch(e) { showToast('Error', e.message, 'error'); }
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+    function renderPagination(containerId, page, total, limit, callback) {
+      const totalPages = Math.ceil(total / limit);
+      const el = document.getElementById(containerId);
+      if (totalPages <= 1) { el.innerHTML = ''; return; }
+      let html = '';
+      if (page > 1) html += `<button class="btn btn-sm btn-outline" onclick="${callback.name}(${page-1})">← Prev</button>`;
+      for (let i = Math.max(1, page-2); i <= Math.min(totalPages, page+2); i++) {
+        html += `<button class="btn btn-sm ${i===page?'btn-primary':'btn-outline'}" onclick="${callback.name}(${i})">${i}</button>`;
+      }
+      if (page < totalPages) html += `<button class="btn btn-sm btn-outline" onclick="${callback.name}(${page+1})">Next →</button>`;
+      el.innerHTML = html;
+    }
+  </script>
+</body>
+</html>
